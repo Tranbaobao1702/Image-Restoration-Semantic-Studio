@@ -1,0 +1,12 @@
+Bước 1 & \texttt{min\_inliers} / \texttt{min\_ratio} & 15 / 0,20 & Ngưỡng chấp nhận ghép ảnh \\
+ & Lowe's Ratio / RANSAC & 0,75 / 5,0 px & Lọc cặp điểm và sai số chiếu lại \\
+ & Blending & Distance Transform & Trộn mượt Feather vùng chồng lấp \\
+Bước 2 & \texttt{noise\_sigma} (Demo) & 25 (5--50) & Độ lệch chuẩn nhiễu Gaussian giả lập \\
+ & \texttt{strength} ($h$) & 10 (3--25) & Cường độ khử nhiễu (NLM \& Wavelet) \\
+ & NLM windows & $7 \times 7$ / $21 \times 21$ & Template / Search window của NLM \\
+ & Wavelet BayesShrink & YCbCr, \texttt{soft} & Lọc ngưỡng mềm thích nghi \\
+Bước 3 & \texttt{focus\_thresh} & 0,50 (0,10--0,90) & Ngưỡng tách chủ thể gần/xa \\
+ & \texttt{blur\_intensity} & 25 (1--61) & Kích thước nhân Gaussian làm mờ nền \\
+ & \texttt{softness} & 31 (3--81) & Kích thước nhân làm mịn Soft Mask \\
+Bước 4 & \texttt{search\_on} & \texttt{restored} & Mặc định lập chỉ mục ảnh phục hồi \\
+ & \texttt{top\_k} / Metric & 5 / Cosine & Sắp xếp giảm dần theo điểm tương đồng \\

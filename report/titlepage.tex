@@ -1,0 +1,45 @@
+% ============================================================================
+% TRANG BIA
+% ============================================================================
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        {\large\bfseries \UniversityName\par}
+        \vspace{0.25cm}
+        {\large\bfseries \FacultyName\par}
+        \vspace{0.15cm}
+        {\normalsize \DepartmentName\par}
+
+        \vspace{1.0cm}
+        \IfFileExists{\LogoFile}{%
+            \includegraphics[height=3.0cm]{\LogoFile}%
+        }{%
+            \fbox{\parbox[c][3.0cm][c]{4.0cm}{\centering\small Logo\par\small (thay file trong images/)}}%
+        }
+
+        \vfill
+        {\Large\bfseries \ReportType\par}
+        \vspace{0.65cm}
+        {\large \CourseName\ifx\CourseCode\empty\else\space(\CourseCode)\fi\par}
+        \vspace{0.8cm}
+        \rule{0.9\textwidth}{0.5pt}
+        \vspace{0.45cm}
+        {\LARGE\bfseries \ReportTitle\par}
+        \vspace{0.3cm}
+        {\large \ReportSubtitle\par}
+        \vspace{0.45cm}
+        \rule{0.9\textwidth}{0.5pt}
+
+        \vfill
+        \begin{tabular}{@{}rl@{}}
+            \textbf{Nhóm thực hiện:} & \StudentName\space(\StudentID)\\[0.15cm]
+            \MemberRows
+            \textbf{Lớp / khóa:} & \StudentClass\\[0.15cm]
+            \textbf{Giảng viên:} & \InstructorName
+        \end{tabular}
+
+        \vfill
+        {\SubmissionPlace, \SubmissionDate\par}
+    \end{center}
+\end{titlepage}

@@ -1,3 +1,7 @@
+import os
+
+os.environ.setdefault("HF_HOME", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hf_cache"))
+
 import cv2
 import gradio as gr
 import numpy as np

@@ -1,0 +1,184 @@
+{
+  "hardware": {
+    "cpu": "11th Gen Intel Core i7-1185G7 @ 3.00GHz",
+    "cores": 8
+  },
+  "step1": {
+    "stitch_ms": 1213.7056000010489,
+    "pair1": {
+      "kp1": 822,
+      "kp2": 1239,
+      "good": 209,
+      "inliers": 148,
+      "ratio": 0.7081339712918661,
+      "w": 1194,
+      "h": 1436,
+      "ms": 425.1268000007258
+    },
+    "pair2": {
+      "kp1": 1310,
+      "kp2": 769,
+      "good": 173,
+      "inliers": 69,
+      "ratio": 0.3988439306358382,
+      "w": 1510,
+      "h": 1754,
+      "ms": 788.5788000003231
+    },
+    "rejected": {
+      "kp1": 1239,
+      "kp2": 632,
+      "good": 44,
+      "inliers": 7,
+      "reason": "Tỷ lệ inlier không đạt ngưỡng (7/44 = 15.9%). Hai ảnh có thể khác cảnh."
+    }
+  },
+  "step2": {
+    "sigma": 25,
+    "strength": 10,
+    "psnr_noisy": 20.956466067579793,
+    "ssim_noisy": 0.13173198051620613,
+    "psnr_base": 25.38602469141738,
+    "ssim_base": 0.5236827351494192,
+    "psnr_adv": 30.81767751737013,
+    "ssim_adv": 0.5806498470500685,
+    "ms": 9455.271000000721
+  },
+  "step3": {
+    "load_s": 1.319142099999226,
+    "warm_ms": 2619.4582999996783
+  },
+  "step4": {
+    "load_s": 6.7829135000010865,
+    "index_ms": 757.0501999998669,
+    "search_mean_ms": 22.312633333361493,
+    "top1_correct": 6,
+    "total_queries": 6,
+    "zip_size_mb": 6.574524879455566,
+    "import_msg": "Đã khôi phục thành công 3 cảnh vào chỉ mục tìm kiếm.",
+    "empty_archive_msg": "Kho lưu trữ hiện đang trống. Hãy xử lý và lưu ít nhất 1 cảnh trước.",
+    "empty_query_msg": "Lỗi: Câu mô tả tìm kiếm không được để trống.",
+    "queries": [
+      {
+        "lang": "VN",
+        "query": "ấm đun nước thủy tinh trên nền gạch",
+        "expected": "Ấm siêu tốc 2.0L",
+        "restored_all": [
+          [
+            "Ấm siêu tốc 2.0L",
+            0.2604
+          ],
+          [
+            "Tách cà phê",
+            0.2123
+          ],
+          [
+            "Chú mèo",
+            0.2112
+          ]
+        ],
+        "bokeh_top1_same": 0.2512
+      },
+      {
+        "lang": "EN",
+        "query": "glass electric kettle on tiled floor",
+        "expected": "Ấm siêu tốc 2.0L",
+        "restored_all": [
+          [
+            "Ấm siêu tốc 2.0L",
+            0.3046
+          ],
+          [
+            "Tách cà phê",
+            0.198
+          ],
+          [
+            "Chú mèo",
+            0.1859
+          ]
+        ],
+        "bokeh_top1_same": 0.2898
+      },
+      {
+        "lang": "VN",
+        "query": "tách cà phê đặt trên đĩa",
+        "expected": "Tách cà phê",
+        "restored_all": [
+          [
+            "Tách cà phê",
+            0.273
+          ],
+          [
+            "Ấm siêu tốc 2.0L",
+            0.2724
+          ],
+          [
+            "Chú mèo",
+            0.2069
+          ]
+        ],
+        "bokeh_top1_same": 0.2694
+      },
+      {
+        "lang": "EN",
+        "query": "a cup of coffee on a saucer",
+        "expected": "Tách cà phê",
+        "restored_all": [
+          [
+            "Tách cà phê",
+            0.302
+          ],
+          [
+            "Ấm siêu tốc 2.0L",
+            0.2684
+          ],
+          [
+            "Chú mèo",
+            0.1991
+          ]
+        ],
+        "bokeh_top1_same": 0.2997
+      },
+      {
+        "lang": "VN",
+        "query": "con mèo mắt xanh nhìn gần",
+        "expected": "Chú mèo",
+        "restored_all": [
+          [
+            "Chú mèo",
+            0.2975
+          ],
+          [
+            "Ấm siêu tốc 2.0L",
+            0.2109
+          ],
+          [
+            "Tách cà phê",
+            0.1922
+          ]
+        ],
+        "bokeh_top1_same": 0.2961
+      },
+      {
+        "lang": "EN",
+        "query": "close up photo of a cat",
+        "expected": "Chú mèo",
+        "restored_all": [
+          [
+            "Chú mèo",
+            0.3113
+          ],
+          [
+            "Ấm siêu tốc 2.0L",
+            0.2229
+          ],
+          [
+            "Tách cà phê",
+            0.2003
+          ]
+        ],
+        "bokeh_top1_same": 0.3093
+      }
+    ]
+  }
+}

@@ -7,20 +7,30 @@ import cv2
 import torch
 import numpy as np
 from PIL import Image
+from huggingface_hub import hf_hub_download
+from safetensors.torch import load_file
 from transformers import CLIPProcessor, CLIPModel, AutoTokenizer, AutoModel
 
 _clip_img_model = None
 _clip_img_proc = None
 _clip_txt_model = None
 _clip_txt_tok = None
+_clip_txt_proj_w = None
+_clip_txt_proj_b = None
 
 def load_search_models():
-    global _clip_img_model, _clip_img_proc, _clip_txt_model, _clip_txt_tok
+    global _clip_img_model, _clip_img_proc, _clip_txt_model, _clip_txt_tok, _clip_txt_proj_w, _clip_txt_proj_b
     if _clip_img_model is None:
         _clip_img_model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
         _clip_img_proc = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
-        _clip_txt_model = AutoModel.from_pretrained("sentence-transformers/clip-ViT-B-32-multilingual-v1")
-        _clip_txt_tok = AutoTokenizer.from_pretrained("sentence-transformers/clip-ViT-B-32-multilingual-v1")
+        txt_repo = "sentence-transformers/clip-ViT-B-32-multilingual-v1"
+        _clip_txt_model = AutoModel.from_pretrained(txt_repo)
+        _clip_txt_tok = AutoTokenizer.from_pretrained(txt_repo)
+        # Nạp tầng chiếu tuyến tính 2_Dense (768 -> 512) để khớp không gian CLIP ViT-B/32
+        proj_path = hf_hub_download(repo_id=txt_repo, filename="2_Dense/model.safetensors")
+        proj_tensors = load_file(proj_path)
+        _clip_txt_proj_w = proj_tensors["linear.weight"]
+        _clip_txt_proj_b = proj_tensors.get("linear.bias", None)
 
 def encode_image(img_bgr):
     load_search_models()
@@ -36,9 +46,10 @@ def encode_text(query):
     inputs = _clip_txt_tok([query], padding=True, truncation=True, return_tensors="pt")
     with torch.no_grad():
         outputs = _clip_txt_model(**inputs)
-        # Mean pooling
+        # Mean pooling (768-d) rồi chiếu tuyến tính qua tầng 2_Dense (768 -> 512)
         mask = inputs['attention_mask'].unsqueeze(-1).expand(outputs.last_hidden_state.size()).float()
         emb = torch.sum(outputs.last_hidden_state * mask, 1) / torch.clamp(mask.sum(1), min=1e-9)
+        emb = torch.nn.functional.linear(emb, _clip_txt_proj_w, _clip_txt_proj_b)
         emb = emb / emb.norm(p=2, dim=-1, keepdim=True)
     return emb.squeeze(0).cpu().numpy()
 

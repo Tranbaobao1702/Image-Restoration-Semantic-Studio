@@ -1,0 +1,164 @@
+% ============================================================================
+% CAU HINH DUNG CHUNG (Ke thua tu mau report/config.tex)
+% ============================================================================
+
+% Tieng Viet va font chu
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[main=vietnamese,english]{babel}
+\usepackage{lmodern}
+
+% Kho giay va doan van
+\usepackage[
+    a4paper,
+    left=2.6cm,
+    right=2.2cm,
+    top=2.2cm,
+    bottom=2.2cm,
+    headheight=15pt
+]{geometry}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\setstretch{1.15}
+\setlength{\parindent}{1.0cm}
+\setlength{\parskip}{1.5pt}
+
+% Hinh anh, bang va danh sach
+\usepackage{graphicx}
+\graphicspath{{images/}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\usepackage{enumitem}
+\setlist[itemize]{topsep=2pt,itemsep=1pt,parsep=0pt}
+\setlist[enumerate]{topsep=2pt,itemsep=1pt,parsep=0pt}
+
+% Khoang cach float gon gang de kiem soat <= 10 trang noi dung
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.85}
+\setlength{\emergencystretch}{2em}
+
+% Mau sac
+\usepackage{xcolor}
+\definecolor{AccentBlue}{HTML}{155E9E}
+\definecolor{CodeBackground}{HTML}{F5F7FA}
+\definecolor{CodeComment}{HTML}{527A5A}
+\definecolor{CodeKeyword}{HTML}{005CC5}
+\definecolor{CodeString}{HTML}{A31515}
+\definecolor{CodeNumber}{HTML}{777777}
+\definecolor{SoftBg}{HTML}{EEF4FA}
+
+% Cong thuc, so do TikZ va do thi
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{needspace}
+
+% Ma nguon
+\usepackage{listings}
+\lstdefinestyle{reportcode}{
+    backgroundcolor=\color{CodeBackground},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    commentstyle=\color{CodeComment},
+    frame=single,
+    keepspaces=true,
+    keywordstyle=\color{CodeKeyword}\bfseries,
+    numbers=left,
+    numbersep=8pt,
+    numberstyle=\tiny\color{CodeNumber},
+    showstringspaces=false,
+    stringstyle=\color{CodeString},
+    tabsize=4
+}
+\lstset{style=reportcode}
+
+% Tieu de chuong va muc (tinh chinh gon cho bo cuc 2 chuong / 10 trang)
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+    {\bfseries\Large}
+    {\filright\MakeUppercase{\chaptertitlename}\space\thechapter}
+    {0.5ex}
+    {\filright\LARGE}
+\titlespacing*{\chapter}{0pt}{-22pt}{12pt}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 1pt}{4pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% Dau trang va chan trang
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape \ShortCourseName}
+\fancyhead[R]{\small\itshape \leftmark}
+\fancyfoot[L]{\scriptsize \FooterText}
+\fancyfoot[R]{\scriptsize Trang\space\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\space #1}{}}
+
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyfoot[L]{\scriptsize \FooterText}
+    \fancyfoot[R]{\scriptsize Trang\space\thepage}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0.3pt}
+}
+
+% Lien ket va tham chieu cheo
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=AccentBlue,
+    citecolor=AccentBlue,
+    urlcolor=AccentBlue,
+    pdftitle={\ReportTitle},
+    pdfauthor={\StudentName}
+}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\crefname{figure}{Hình}{Các hình}
+\crefname{table}{Bảng}{Các bảng}
+\crefname{lstlisting}{Đoạn mã}{Các đoạn mã}
+\crefname{listing}{Đoạn mã}{Các đoạn mã}
+\crefname{equation}{công thức}{các công thức}
+\Crefname{equation}{Công thức}{Các công thức}
+\crefname{chapter}{chương}{các chương}
+\Crefname{chapter}{Chương}{Các chương}
+\crefname{section}{mục}{các mục}
+\Crefname{section}{Mục}{Các mục}
+\crefname{appendix}{phụ lục}{các phụ lục}
+\Crefname{appendix}{Phụ lục}{Các phụ lục}
+\Crefname{figure}{Hình}{Các hình}
+\Crefname{table}{Bảng}{Các bảng}
+\Crefname{lstlisting}{Đoạn mã}{Các đoạn mã}
+\Crefname{listing}{Đoạn mã}{Các đoạn mã}
+\renewcommand{\lstlistingname}{Đoạn mã}
+\newcommand{\crefpairconjunction}{ và }
+\newcommand{\crefmiddleconjunction}{, }
+\newcommand{\creflastconjunction}{ và }
+\newcommand{\crefrangeconjunction}{ đến }
+
+% Ten hien thi tieng Viet
+\addto\captionsvietnamese{
+    \renewcommand{\contentsname}{Mục lục}
+    \renewcommand{\listfigurename}{Danh sách hình}
+    \renewcommand{\listtablename}{Danh sách bảng}
+    \renewcommand{\figurename}{Hình}
+    \renewcommand{\tablename}{Bảng}
+    \renewcommand{\bibname}{Tài liệu tham khảo}
+    \renewcommand{\appendixname}{Phụ lục}
+}
