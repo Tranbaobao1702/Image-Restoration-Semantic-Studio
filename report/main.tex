@@ -1,0 +1,30 @@
+﻿% ============================================================================
+% BAO CAO DO AN CUOI KY - INTELLIGENT MEDIA RESTORATION & SEMANTIC ARCHIVING
+% Bien dich: pdfLaTeX -> pdfLaTeX (-> pdfLaTeX)
+% ============================================================================
+
+\documentclass[11pt,a4paper,oneside]{report}
+
+\input{metadata} % Thong tin trang bia
+\input{config}   % Dinh dang dung chung
+
+\begin{document}
+
+% Trang bia
+\pagenumbering{gobble}
+\input{titlepage}
+
+% Muc luc
+\clearpage
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+
+% Noi dung chinh (toi da 10 trang, tai lieu tham khao va phu luc tinh rieng)
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+\input{content}
+
+\end{document}
+

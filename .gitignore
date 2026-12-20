@@ -6,3 +6,8 @@ venv/
 archive/
 *.zip
 .DS_Store
+hf_cache/
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
