@@ -1,25 +1,25 @@
-# Kết quả minh họa (`results/`)
+# Kết quả minh họa trong `results/`
 
-Toàn bộ tệp trong thư mục này được sinh trực tiếp từ mã nguồn ứng dụng (`app.py`, `src/*.py`) trên bộ ảnh mẫu tại [`../sample_data/`](../sample_data/DATA_SOURCE.md) thông qua kịch bản [`../report/build_assets.py`](../report/build_assets.py).
+Toàn bộ tệp trong thư mục này được sinh trực tiếp từ mã nguồn ứng dụng tại `app.py` và `src/` trên bộ ảnh mẫu ở `sample_data/` thông qua kịch bản `report/build_assets.py`.
 
 ## 1. Hình phân tích từng bước xử lý
 
-| Tệp | Nội dung chính | Chỉ số ghi nhận |
+| Tệp | Nội dung chính | Kết quả ghi nhận |
 |---|---|---|
-| `step1_stitching.png` | Ba ảnh đầu vào, cặp điểm trước và sau lọc RANSAC của lượt ghép 1, ảnh warp cùng mặt nạ hợp lệ của lượt ghép 2 và ảnh ghép Feather Blending. | Cặp 1 đạt `148/209` (`70,8%`), cặp 2 đạt `69/173` (`39,9%`), khung ảnh `1510×1754` px (`ACCEPTED`). |
-| `step2_denoising.png` | So sánh ảnh nhiễu Gaussian ($\sigma=25$), NLM ($h=10$), Wavelet BayesShrink ($h=10$), vùng phóng to 256×256 và bản đồ sai khác. | Ảnh nhiễu đạt `20,96 dB`, NLM đạt `25,39 dB` (`SSIM 0,5237`), Wavelet BayesShrink đạt `30,82 dB` (`SSIM 0,5806`). |
-| `step3_depth.png` | Bản đồ độ sâu Depth Anything V2 Small (Inferno), mặt nạ mềm, biên Canny và hiệu ứng Bokeh tại `k = 9, 25, 51`. | Hậu cảnh mờ dần theo cường độ trong khi chi tiết tiền cảnh giữ độ nét. |
-| `step4_search.png` | Xếp hạng tìm kiếm tiếng Việt và tiếng Anh trên kho 3 cảnh (`sample_data/` và 2 ảnh nguồn mở CC0). | Cả 6 truy vấn đều xếp đúng cảnh mục tiêu ở hạng 1. Ảnh `restored` cho điểm cao hơn ảnh `bokeh` từ `0,0014` đến `0,0148`. |
-| `error_rejected.png` | Minh họa ca lỗi 2 ảnh khác cảnh (ấm siêu tốc và tách cà phê `skimage`). | Chỉ đạt `7/44` inliers (`15,9% < 20%`), trả về `REJECTED` kèm nhánh dự phòng. |
-| `metrics_summary.json` | Bản JSON ghi thông số phần cứng, PSNR, SSIM, Cosine Similarity và thời gian đo. | Dùng đối chiếu trực tiếp với báo cáo [`../report/main.pdf`](../report/main.pdf). |
+| `step1_stitching.png` | Ba ảnh đầu vào, cặp điểm trước và sau lọc `RANSAC` của lượt ghép thứ hai, ảnh chồng sau biến đổi, mặt nạ vùng điểm ảnh hợp lệ và ảnh ghép `Feather Blending`. | Lượt 1 đạt `145/209` tương ứng `69,4%`, lượt 2 đạt `67/186` tương ứng `36,0%`, khung ảnh ghép đạt `1483×1576` điểm ảnh với trạng thái `ACCEPTED`. |
+| `step2_denoising.png` | So sánh toàn cảnh ảnh nhiễu Gaussian ở `sigma = 25`, ảnh khử nhiễu `NLM` ở `h = 10`, ảnh `Wavelet BayesShrink` ở `h = 10`, vùng phóng to `256×256` và bản đồ sai khác. | Ảnh nhiễu đạt `20,87 dB`, phương pháp cơ sở `NLM` đạt `25,41 dB` với `SSIM 0,5431`, còn `Wavelet BayesShrink` đạt `31,10 dB` với `SSIM 0,6251`. |
+| `step3_depth.png` | Bản đồ độ sâu tương đối từ `Depth Anything V2 Small` theo thang màu `Inferno`, mặt nạ mềm, biên đối tượng `Canny` và ảnh làm mờ hậu cảnh ở các mức nhân `9`, `25`, `51`. | Vùng hậu cảnh mờ dần rõ rệt khi tăng kích thước nhân lọc trong khi nhãn chữ và dây điện ở tiền cảnh giữ được độ nét. |
+| `step4_search.png` | Kết quả xếp hạng tìm kiếm bằng tiếng Việt và tiếng Anh trên kho 3 cảnh gồm bộ ảnh tự chụp trong `sample_data/` và 2 ảnh nguồn mở CC0. | Cả 6 câu truy vấn đều xếp đúng cảnh mục tiêu ở vị trí đầu tiên. Chỉ mục mặc định `restored` đạt điểm tương đồng cao hơn chỉ mục `bokeh` từ `0,0015` đến `0,0266`. |
+| `error_rejected.png` | Minh họa tình huống lỗi khi ghép hai ảnh khác cảnh gồm ảnh ấm siêu tốc và ảnh tách cà phê từ `scikit-image`. | Số điểm khớp hợp lệ chỉ đạt `7/44` tương ứng `15,9%`, thấp hơn ngưỡng `20%` nên trả về `REJECTED` và mở nút dùng ảnh tham chiếu. |
+| `metrics_summary.json` | Tệp dữ liệu định dạng `JSON` lưu cấu hình phần cứng, chỉ số `PSNR`, `SSIM`, điểm `Cosine Similarity` và thời gian chạy từng bước. | Dùng để đối chiếu số liệu trực tiếp với các bảng trong báo cáo `report/main.pdf`. |
 
-## 2. Ảnh chụp màn hình giao diện Gradio (`ui_screenshots/`)
+## 2. Ảnh chụp màn hình giao diện web trong `ui_screenshots/`
 
-| Tệp | Màn hình |
+| Tệp | Nội dung giao diện |
 |---|---|
-| `ui_step1_accepted.png` | Tab Bước 1 ghép thành công 3 ảnh cùng cảnh (`ACCEPTED`). |
-| `ui_step1_rejected.png` | Tab Bước 1 từ chối ghép 2 ảnh khác cảnh (`REJECTED`, cảnh báo và nút dự phòng). |
-| `ui_step2_restore.png` | Tab Bước 2 khử nhiễu, khung phóng to, bản đồ sai khác và hộp chỉ số PSNR/SSIM. |
-| `ui_step3_depth.png` | Tab Bước 3 ước lượng độ sâu, mặt nạ mềm, biên đối tượng và ảnh Bokeh. |
-| `ui_step4_search.png` | Tab Bước 4 tìm kiếm cảnh đã lưu bằng câu mô tả tiếng Việt. |
-| `ui_step4_empty_error.png` | Tab Bước 4 báo lỗi cảnh báo khi gửi truy vấn trống. |
+| `ui_step1_accepted.png` | Giao diện Tab Bước 1 khi ghép thành công 3 ảnh cùng cảnh với trạng thái `ACCEPTED` và khung ảnh chồng sau biến đổi. |
+| `ui_step1_rejected.png` | Giao diện Tab Bước 1 khi từ chối ghép 2 ảnh khác cảnh với trạng thái `REJECTED`, hộp cảnh báo và nút dùng ảnh tham chiếu. |
+| `ui_step2_restore.png` | Giao diện Tab Bước 2 hiển thị 3 khung ảnh toàn cảnh, vùng phóng to trung tâm, bản đồ sai khác và hộp chỉ số `PSNR`, `SSIM` đồng bộ tọa độ. |
+| `ui_step3_depth.png` | Giao diện Tab Bước 3 hiển thị bản đồ độ sâu tương đối, mặt nạ mềm, biên đối tượng và ảnh làm mờ hậu cảnh. |
+| `ui_step4_search.png` | Giao diện Tab Bước 4 khi tìm kiếm cảnh đã lưu bằng câu mô tả tiếng Việt. |
+| `ui_step4_empty_error.png` | Giao diện Tab Bước 4 khi hiện cảnh báo lỗi do người dùng gửi câu truy vấn trống. |
