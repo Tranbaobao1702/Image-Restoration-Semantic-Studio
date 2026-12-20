@@ -554,15 +554,15 @@ def write_tables_and_macros(s1, s2, s3, s4):
         r"Bước 1 & \texttt{min\_inliers} / \texttt{min\_ratio} & 15 / 0,20 & Ngưỡng chấp nhận ghép ảnh \\" + "\n",
         r" & Lowe's Ratio / RANSAC & 0,75 / 5,0 px & Lọc cặp điểm và sai số chiếu lại \\" + "\n",
         r" & Blending & Distance Transform & Trộn mượt Feather vùng chồng lấp \\" + "\n",
-        r"Bước 2 & \texttt{noise\_sigma} (Demo) & 25 (5--50) & Độ lệch chuẩn nhiễu Gaussian giả lập \\" + "\n",
-        r" & \texttt{strength} ($h$) & 10 (3--25) & Cường độ khử nhiễu (NLM \& Wavelet) \\" + "\n",
-        r" & NLM windows & $7 \times 7$ / $21 \times 21$ & Template / Search window của NLM \\" + "\n",
+        r"Bước 2 & \texttt{noise\_sigma} (Demo) & 25 (5 đến 50) & Độ lệch chuẩn nhiễu Gaussian giả lập \\" + "\n",
+        r" & \texttt{strength} ($h$) & 10 (3 đến 25) & Cường độ khử nhiễu (NLM và Wavelet) \\" + "\n",
+        r" & Cửa sổ NLM & $7 \times 7$ / $21 \times 21$ & Cửa sổ mẫu và cửa sổ tìm kiếm \\" + "\n",
         r" & Wavelet BayesShrink & YCbCr, \texttt{soft} & Lọc ngưỡng mềm thích nghi \\" + "\n",
-        r"Bước 3 & \texttt{focus\_thresh} & 0,50 (0,10--0,90) & Ngưỡng tách chủ thể gần/xa \\" + "\n",
-        r" & \texttt{blur\_intensity} & 25 (1--61) & Kích thước nhân Gaussian làm mờ nền \\" + "\n",
-        r" & \texttt{softness} & 31 (3--81) & Kích thước nhân làm mịn Soft Mask \\" + "\n",
+        r"Bước 3 & \texttt{focus\_thresh} & 0,50 (0,10 đến 0,90) & Ngưỡng tách chủ thể gần và xa \\" + "\n",
+        r" & \texttt{blur\_intensity} & 25 (1 đến 61) & Kích thước nhân Gaussian làm mờ nền \\" + "\n",
+        r" & \texttt{softness} & 31 (3 đến 81) & Kích thước nhân làm mịn mặt nạ mềm \\" + "\n",
         r"Bước 4 & \texttt{search\_on} & \texttt{restored} & Mặc định lập chỉ mục ảnh phục hồi \\" + "\n",
-        r" & \texttt{top\_k} / Metric & 5 / Cosine & Sắp xếp giảm dần theo điểm tương đồng \\" + "\n",
+        r" & \texttt{top\_k} / Độ đo & 5 / Cosine & Sắp xếp giảm dần theo điểm tương đồng \\" + "\n",
     ]
     write_rows("config_rows.tex", config_rows)
 
