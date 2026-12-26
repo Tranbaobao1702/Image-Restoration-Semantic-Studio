@@ -1,165 +1,100 @@
-import os
+"""Bước 4: lưu cảnh vào kho và tìm lại bằng câu mô tả."""
 import json
+import shutil
 import uuid
 import zipfile
-import cv2
-import torch
+from pathlib import Path
+
 import numpy as np
-from PIL import Image
-from huggingface_hub import hf_hub_download
-from safetensors.torch import load_file
-from transformers import CLIPProcessor, CLIPModel, AutoTokenizer, AutoModel
+import torch
 
-_clip_img_model = None
-_clip_img_proc = None
-_clip_txt_model = None
-_clip_txt_tok = None
-_clip_txt_proj_w = None
-_clip_txt_proj_b = None
+from src.image_io import save_image
+from src.models import load_clip_image_model, load_clip_text_model
+
+# Mỗi cảnh có hai ảnh: ảnh đã phục hồi và ảnh có hiệu ứng chiều sâu
+FILE_SUFFIX = {"restored": "restored", "bokeh": "effect"}
 
 
-class ModelNotAvailableError(RuntimeError):
-    """Ngoại lệ khi thiếu tệp trọng số mô hình hoặc không thể tải mô hình."""
+def normalize(vector):
+    """Đưa vector về độ dài 1 để tích vô hướng bằng Cosine Similarity."""
+    return (vector / vector.norm()).numpy()
 
 
-def load_search_models():
-    global _clip_img_model, _clip_img_proc, _clip_txt_model, _clip_txt_tok, _clip_txt_proj_w, _clip_txt_proj_b
-    if _clip_img_model is None or _clip_txt_proj_w is None:
-        img_repo = os.environ.get("CLIP_IMAGE_MODEL_ID", "openai/clip-vit-base-patch32")
-        txt_repo = os.environ.get("CLIP_TEXT_MODEL_ID", "sentence-transformers/clip-ViT-B-32-multilingual-v1")
-        local_only = os.environ.get("HF_HUB_OFFLINE", "0") == "1"
-        try:
-            _clip_img_model = CLIPModel.from_pretrained(img_repo, local_files_only=local_only)
-            _clip_img_proc = CLIPProcessor.from_pretrained(img_repo, local_files_only=local_only)
-            _clip_txt_model = AutoModel.from_pretrained(txt_repo, local_files_only=local_only)
-            _clip_txt_tok = AutoTokenizer.from_pretrained(txt_repo, local_files_only=local_only)
-            # Nạp tầng chiếu tuyến tính 2_Dense chiếu từ 768 xuống 512 chiều khớp không gian CLIP ViT-B/32
-            proj_path = hf_hub_download(
-                repo_id=txt_repo,
-                filename="2_Dense/model.safetensors",
-                local_files_only=local_only,
-            )
-            proj_tensors = load_file(proj_path)
-            _clip_txt_proj_w = proj_tensors["linear.weight"]
-            _clip_txt_proj_b = proj_tensors.get("linear.bias", None)
-        except Exception as exc:
-            _clip_img_model = None
-            _clip_img_proc = None
-            _clip_txt_model = None
-            _clip_txt_tok = None
-            _clip_txt_proj_w = None
-            _clip_txt_proj_b = None
-            raise ModelNotAvailableError(
-                f"Thiếu mô hình tìm kiếm CLIP '{img_repo}' hoặc '{txt_repo}', hoặc không thể kết nối tải trọng số. "
-                "Vui lòng kiểm tra kết nối mạng ở lần chạy đầu hoặc thư mục lưu đệm hf_cache/."
-            ) from exc
+@torch.no_grad()
+def encode_image(image):
+    """Biến ảnh thành vector 512 chiều."""
+    model, processor = load_clip_image_model()
+    inputs = processor(images=image, return_tensors="pt")
+    return normalize(model(**inputs).image_embeds[0])
 
 
-def encode_image(img_bgr):
-    load_search_models()
-    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
-    inputs = _clip_img_proc(images=Image.fromarray(img_rgb), return_tensors="pt")
-    with torch.no_grad():
-        # Tính trực tiếp qua vision_model và visual_projection để không phụ thuộc kiểu trả về của get_image_features
-        vision_out = _clip_img_model.vision_model(pixel_values=inputs["pixel_values"])
-        emb = _clip_img_model.visual_projection(vision_out.pooler_output)
-        emb = emb / emb.norm(p=2, dim=-1, keepdim=True)
-    return emb.squeeze(0).cpu().numpy().tolist()
-
-
-def encode_text(query):
-    load_search_models()
-    inputs = _clip_txt_tok([query], padding=True, truncation=True, return_tensors="pt")
-    with torch.no_grad():
-        outputs = _clip_txt_model(**inputs)
-        mask = inputs["attention_mask"].unsqueeze(-1).expand(outputs.last_hidden_state.size()).float()
-        emb = torch.sum(outputs.last_hidden_state * mask, 1) / torch.clamp(mask.sum(1), min=1e-9)
-        emb = torch.nn.functional.linear(emb, _clip_txt_proj_w, _clip_txt_proj_b)
-        emb = emb / emb.norm(p=2, dim=-1, keepdim=True)
-    return emb.squeeze(0).cpu().numpy()
+@torch.no_grad()
+def encode_text(text):
+    """Biến câu mô tả tiếng Việt hoặc tiếng Anh thành vector 512 chiều."""
+    model, tokenizer, projection = load_clip_text_model()
+    inputs = tokenizer(text, truncation=True, return_tensors="pt")
+    sentence = model(**inputs).last_hidden_state[0].mean(dim=0)
+    return normalize(projection @ sentence)
 
 
 class SemanticArchive:
+    """Kho ảnh trên đĩa, gồm các tệp PNG và chỉ mục index.json."""
+
     def __init__(self, base_dir="archive"):
-        self.base_dir = base_dir
-        self.index_file = os.path.join(base_dir, "index.json")
-        os.makedirs(base_dir, exist_ok=True)
-        self.records = self._load_index()
+        self.base_dir = Path(base_dir)
+        self.base_dir.mkdir(parents=True, exist_ok=True)
+        self.index_file = self.base_dir / "index.json"
+        self.records = []
+        if self.index_file.exists():
+            self.records = json.loads(self.index_file.read_text(encoding="utf-8"))
 
-    def _load_index(self):
-        if os.path.exists(self.index_file):
-            with open(self.index_file, "r", encoding="utf-8") as f:
-                return json.load(f)
-        return []
+    def image_path(self, scene_id, source):
+        return self.base_dir / f"{scene_id}_{FILE_SUFFIX[source]}.png"
 
-    def _save_index(self):
-        with open(self.index_file, "w", encoding="utf-8") as f:
-            json.dump(self.records, f, ensure_ascii=False, indent=2)
+    def save_index(self):
+        text = json.dumps(self.records, ensure_ascii=False, indent=2)
+        self.index_file.write_text(text, encoding="utf-8")
 
-    def add_scene(self, restored_bgr, bokeh_bgr, scene_name=""):
-        emb_restored = encode_image(restored_bgr)
-        emb_bokeh = encode_image(bokeh_bgr)
-
-        scene_id = str(uuid.uuid4())[:8]
-        restored_path = os.path.join(self.base_dir, f"{scene_id}_restored.png")
-        bokeh_path = os.path.join(self.base_dir, f"{scene_id}_effect.png")
-
-        cv2.imwrite(restored_path, restored_bgr)
-        cv2.imwrite(bokeh_path, bokeh_bgr)
-
-        self.records.append({
+    def add_scene(self, restored, bokeh, name=""):
+        """Lưu riêng hai ảnh của một cảnh kèm vector của từng ảnh."""
+        scene_id = uuid.uuid4().hex[:8]
+        record = {
             "id": scene_id,
-            "name": scene_name or f"Scene_{scene_id}",
-            "restored_path": restored_path,
-            "bokeh_path": bokeh_path,
-            "emb_restored": emb_restored,
-            "emb_bokeh": emb_bokeh
-        })
-        self._save_index()
+            "name": name or f"Cảnh {scene_id}",
+            "emb_restored": encode_image(restored).tolist(),
+            "emb_bokeh": encode_image(bokeh).tolist(),
+        }
+        save_image(self.image_path(scene_id, "restored"), restored)
+        save_image(self.image_path(scene_id, "bokeh"), bokeh)
+        self.records.append(record)
+        self.save_index()
         return scene_id
 
-    def search(self, query, search_on="restored", top_k=5):
-        if not query or not query.strip():
-            return None, "Câu mô tả tìm kiếm không được để trống."
-        if len(self.records) == 0:
-            return None, "Kho lưu trữ hiện đang trống. Hãy xử lý và lưu ít nhất 1 cảnh trước."
-
-        q_vec = encode_text(query.strip())
+    def search(self, query, source="restored", top_k=5):
+        """Trả về các bộ (đường dẫn ảnh, tên cảnh, điểm) xếp từ giống nhất."""
+        query_vector = encode_text(query)
         results = []
-        for rec in self.records:
-            img_vec = np.array(rec["emb_restored"] if search_on == "restored" else rec["emb_bokeh"])
-            score = float(np.dot(q_vec, img_vec))
-            img_path = rec["restored_path"] if search_on == "restored" else rec["bokeh_path"]
-            if not os.path.exists(img_path):
-                candidate = os.path.join(self.base_dir, os.path.basename(img_path))
-                if os.path.exists(candidate):
-                    img_path = candidate
-            if os.path.exists(img_path):
-                results.append((img_path, f"{rec['name']} có độ tương đồng {score:.4f}", score))
+        for record in self.records:
+            score = float(np.dot(query_vector, record[f"emb_{source}"]))
+            results.append((str(self.image_path(record["id"], source)), record["name"], score))
+        results.sort(key=lambda item: item[2], reverse=True)
+        return results[:top_k]
 
-        results.sort(key=lambda x: x[2], reverse=True)
-        gallery_items = [(r[0], r[1]) for r in results[:top_k]]
-        return gallery_items, f"Tìm thấy {len(gallery_items)} kết quả phù hợp."
-
-    def export_zip(self, out_zip="archive_export.zip"):
-        with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
-            for root, _, files in os.walk(self.base_dir):
-                for file in files:
-                    full_path = os.path.join(root, file)
-                    rel_path = os.path.relpath(full_path, self.base_dir)
-                    zf.write(full_path, rel_path)
-        return out_zip
+    def export_zip(self, output_name="archive_export"):
+        """Nén toàn bộ kho và trả về đường dẫn tệp .zip."""
+        return shutil.make_archive(output_name, "zip", self.base_dir)
 
     def import_zip(self, zip_path):
-        if not zip_path:
-            return "Chưa chọn tệp .zip để khôi phục."
-        try:
-            with zipfile.ZipFile(zip_path, "r") as zf:
-                names = zf.namelist()
-                if "index.json" not in names:
-                    return "Tệp .zip không hợp lệ vì thiếu tệp chỉ mục index.json."
-                zf.extractall(self.base_dir)
-        except zipfile.BadZipFile:
-            return "Tệp tải lên không phải định dạng nén .zip hợp lệ."
-        self.records = self._load_index()
-        return f"Đã khôi phục thành công {len(self.records)} cảnh vào chỉ mục tìm kiếm."
+        """Thêm các cảnh trong tệp .zip vào kho, bỏ qua cảnh đã có. Trả về số cảnh được thêm."""
+        known_ids = {record["id"] for record in self.records}
+        added = 0
+        with zipfile.ZipFile(zip_path) as archive:
+            for record in json.loads(archive.read("index.json")):
+                if record["id"] in known_ids:
+                    continue
+                for source in FILE_SUFFIX:
+                    archive.extract(self.image_path(record["id"], source).name, self.base_dir)
+                self.records.append(record)
+                added += 1
+        self.save_index()
+        return added

@@ -20,10 +20,10 @@ Sau khi ứng dụng khởi động, người dùng mở trình duyệt tại đ
 
 ## 3. Kịch bản quay video trình diễn từ 3 đến 5 phút
 
-1. Bước 1 ghép 3 ảnh cùng cảnh đạt trạng thái `ACCEPTED` bằng cách tải 3 ảnh trong `sample_data/`, bật tùy chọn cộng nhiễu Gaussian giả lập ở mức `sigma = 25` để chuẩn bị cho bước khử nhiễu, rồi nhấn nút “1. Chạy căn chỉnh và ghép ảnh”.
+1. Bước 1 ghép 3 ảnh cùng cảnh đạt trạng thái `ACCEPTED` bằng cách tải 3 ảnh trong `input/stitching/`, bật tùy chọn cộng nhiễu Gaussian giả lập ở mức `sigma = 25`, rồi nhấn nút “1. Chạy căn chỉnh và ghép ảnh”.
 2. Bước 2 phục hồi ảnh bằng cách chuyển sang Tab 2 và nhấn nút “2. Chạy khử nhiễu” để đối chiếu ảnh nhiễu toàn cảnh, ảnh khử nhiễu `NLM`, ảnh khử nhiễu `Wavelet BayesShrink`, vùng phóng to trung tâm, bản đồ sai khác cùng hai chỉ số `PSNR` và `SSIM`.
-3. Bước 3 xử lý theo chiều sâu bằng cách chuyển sang Tab 3, kéo thanh cường độ làm mờ hậu cảnh từ `9` lên `25` rồi `51`, nhấn nút “3. Tạo hiệu ứng chiều sâu”, sau đó đặt tên cảnh và nhấn nút lưu vào kho tìm kiếm.
-4. Bước 4 tìm ảnh bằng câu mô tả bằng cách chuyển sang Tab 4, nhập câu tiếng Việt “ấm đun nước thủy tinh trên nền gạch” và câu tiếng Anh “glass electric kettle on tiled floor”, nhấn nút “4. Tìm kiếm cảnh”, rồi thực hiện xuất kho ra tệp `.zip` và khôi phục lại chỉ mục từ tệp `.zip` vừa xuất.
+3. Bước 3 xử lý theo chiều sâu bằng cách chuyển sang Tab 3, kéo thanh cường độ làm mờ hậu cảnh từ `9` lên `25` rồi `61`, nhấn nút “3. Tạo hiệu ứng chiều sâu”, sau đó đặt tên cảnh và nhấn nút lưu vào kho tìm kiếm.
+4. Bước 4 tìm ảnh bằng câu mô tả bằng cách chuyển sang Tab 4, nhập câu tiếng Anh “a figure of a man wearing a hat” để tìm lại cảnh tượng và câu tiếng Việt “bàn phím máy tính” để tìm ảnh bàn làm việc. Trước khi quay, tải `input/search/search.jpg` lên Tab 2, chạy Bước 2, Bước 3 và lưu vào kho, nhấn nút “4. Tìm kiếm cảnh”, rồi thực hiện xuất kho ra tệp `.zip` và khôi phục lại chỉ mục từ tệp `.zip` vừa xuất.
 5. Kiểm tra các tình huống lỗi bắt buộc gồm:
-   - Tải 1 ảnh ấm siêu tốc kèm 1 ảnh khác cảnh như ảnh tách cà phê ở Tab 1 để minh họa trạng thái `REJECTED`, thông báo lý do và thao tác nhấn nút “Tiếp tục chỉ với ảnh tham chiếu”.
+   - Tải 2 ảnh `frame1_stitiching.jpg` và `frame2_stitching.jpg` trong `input/Error/` ở Tab 1 để minh họa trạng thái `REJECTED`, thông báo lý do và thao tác nhấn nút “Tiếp tục chỉ với ảnh tham chiếu”.
    - Để trống ô câu mô tả ở Tab 4 và nhấn nút tìm kiếm để minh họa thông báo cảnh báo đầu vào không hợp lệ.
