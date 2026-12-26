@@ -1,0 +1,500 @@
+% ============================================================================
+% BAI CHIEU THUYET TRINH DO AN CUOI KY (BEAMER 16:9, TIMES NEW ROMAN)
+% Bien dich: xelatex slides.tex (2 luot)
+% ============================================================================
+
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% Tieng Viet va font chu Times New Roman
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+    \usepackage[main=vietnamese,english]{babel}
+    \usepackage{mathptmx}
+\else
+    \usepackage{fontspec}
+    \setmainfont{Times New Roman}
+    \setsansfont{Times New Roman}
+    \setmonofont[Scale=0.88]{Consolas}
+    \usepackage[main=vietnamese,english]{babel}
+\fi
+
+% Hinh anh, bang, so do
+\usepackage{graphicx}
+\graphicspath{{images/}{../results/figures/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Du lieu chung tu bao cao
+\input{metadata}
+\input{macros}
+
+% Bang mau xanh trang toi gian (1 mau nhan xanh dam tren nen trang)
+\definecolor{BlueMain}{HTML}{0F3D82}
+\definecolor{BlueLine}{HTML}{C6D4E8}
+\definecolor{Ink}{HTML}{1A1A1A}
+\definecolor{Muted}{HTML}{5A6577}
+\definecolor{PureWhite}{HTML}{FFFFFF}
+
+% Bo toan bo trang tri mac dinh cua Beamer
+\usetheme{default}
+\usecolortheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.85cm,text margin right=0.85cm}
+
+\setbeamercolor{background canvas}{bg=PureWhite}
+\setbeamercolor{normal text}{fg=Ink}
+\setbeamercolor{structure}{fg=BlueMain}
+\setbeamercolor{frametitle}{fg=BlueMain,bg=PureWhite}
+\setbeamercolor{itemize item}{fg=BlueMain}
+\setbeamercolor{enumerate item}{fg=BlueMain}
+
+\setbeamertemplate{itemize item}{\raisebox{0.2ex}{\tiny$\bullet$}}
+\setlength{\leftmargini}{1.05em}
+
+% Tieu de slide toi gian: chu xanh dam, gach manh ben duoi, khong khung
+\setbeamertemplate{frametitle}{%
+    \nointerlineskip
+    \begin{beamercolorbox}[wd=\paperwidth,ht=0.88cm,dp=0.16cm,leftskip=0.85cm,rightskip=0.85cm]{frametitle}
+        {\large\bfseries\insertframetitle}%
+        \ifx\insertframesubtitle\@empty\else%
+            \hfill{\footnotesize\color{Muted}\insertframesubtitle}%
+        \fi
+    \end{beamercolorbox}
+    \nointerlineskip
+    \begin{beamercolorbox}[wd=\paperwidth,ht=0.6pt,dp=0pt,leftskip=0.85cm,rightskip=0.85cm]{frametitle}
+        {\color{BlueLine}\hrule height 0.6pt}
+    \end{beamercolorbox}
+    \vspace{0.08cm}
+}
+
+% Chan trang toi gian: chi ten mon va so trang
+\setbeamertemplate{footline}{%
+    \ifnum\value{framenumber}>1
+        \begin{beamercolorbox}[wd=\paperwidth,ht=0.42cm,dp=0.18cm,leftskip=0.85cm,rightskip=0.85cm]{footline}
+            \scriptsize\color{Muted}%
+            \CourseName%
+            \hfill%
+            \textcolor{BlueMain}{\insertframenumber}\ /\ \inserttotalframenumber
+        \end{beamercolorbox}
+    \fi
+}
+
+% Anh khong vien, chi kem chu thich gon ben duoi
+\newcommand{\anh}[4]{%
+    \begin{minipage}[t]{#1}
+        \centering
+        \includegraphics[width=\linewidth,height=#2,keepaspectratio]{#3.jpg}\par
+        \vspace{2pt}
+        {\scriptsize\color{Muted}#4}
+    \end{minipage}}
+
+% Duong ke ngang manh chia khoi thay cho khung hop
+\newcommand{\ke}{\par\vspace{4pt}{\color{BlueLine}\hrule height 0.4pt}\vspace{5pt}}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ============================================================================
+% SLIDE 1: TRANG BIA
+% ============================================================================
+\begin{frame}[plain]
+    \vspace{0.15cm}
+    \begin{columns}[c]
+        \column{0.15\textwidth}
+        \includegraphics[height=1.75cm]{\LogoFile}
+        \column{0.83\textwidth}
+        {\small\color{BlueMain}\bfseries \UniversityName\par}
+        {\small\color{BlueMain} \FacultyName\par}
+        {\footnotesize\color{Muted} \DepartmentName\par}
+    \end{columns}
+
+    \vspace{0.65cm}
+    {\footnotesize\color{Muted} BÁO CÁO ĐỒ ÁN CUỐI KỲ HỌC PHẦN NHẬP MÔN XỬ LÝ ẢNH VÀ VIDEO\par}
+    \vspace{0.15cm}
+    {\LARGE\color{BlueMain}\bfseries INTELLIGENT MEDIA RESTORATION\par}
+    {\LARGE\color{BlueMain}\bfseries \& SEMANTIC ARCHIVING STUDIO\par}
+    \vspace{0.20cm}
+    {\normalsize\color{Ink} Căn chỉnh ghép ảnh, phục hồi khử nhiễu, xử lý theo chiều sâu và tìm kiếm ngữ nghĩa\par}
+
+    \vfill
+    {\color{BlueMain}\hrule height 0.9pt}
+    \vspace{0.28cm}
+    \begin{columns}[t]
+        \column{0.47\textwidth}
+        {\footnotesize\color{BlueMain}\bfseries Nhóm thực hiện\par}
+        \vspace{3pt}
+        {\small\color{Ink}%
+        \StudentName, mã số \StudentID\\
+        Nguyễn Hữu Đức, mã số 23200007\\
+        Trần Đăng Bảo, mã số 23200065\par}
+        \column{0.51\textwidth}
+        {\footnotesize\color{BlueMain}\bfseries Thông tin lớp học\par}
+        \vspace{3pt}
+        {\small\color{Ink}%
+        Lớp \StudentClass\\
+        Giảng viên hướng dẫn \InstructorName\\
+        \SubmissionPlace, \SubmissionDate\par}
+    \end{columns}
+    \vspace{0.25cm}
+\end{frame}
+
+% ============================================================================
+% SLIDE 2: TONG QUAN VA CACH DUNG
+% ============================================================================
+\begin{frame}{Ứng dụng xử lý ảnh qua bốn bước trên trình duyệt}{Tổng quan và cách dùng}
+    \vspace{0.10cm}
+    \begin{columns}[T,onlytextwidth]
+        \column{0.22\textwidth}
+        {\Large\color{BlueMain}\bfseries 01}\\[2pt]
+        {\small\bfseries Ghép ảnh}\\[2pt]
+        {\footnotesize\color{Muted} Nhận 1 đến 3 ảnh cùng cảnh, căn chỉnh về một khung.}
+
+        \column{0.03\textwidth}
+        \centering\vspace{0.45cm}{\color{BlueMain}$\rightarrow$}
+
+        \column{0.22\textwidth}
+        {\Large\color{BlueMain}\bfseries 02}\\[2pt]
+        {\small\bfseries Khử nhiễu}\\[2pt]
+        {\footnotesize\color{Muted} Lọc nhiễu hạt, đối chiếu \texttt{NLM} và \mbox{Wavelet}.}
+
+        \column{0.03\textwidth}
+        \centering\vspace{0.45cm}{\color{BlueMain}$\rightarrow$}
+
+        \column{0.22\textwidth}
+        {\Large\color{BlueMain}\bfseries 03}\\[2pt]
+        {\small\bfseries Chiều sâu}\\[2pt]
+        {\footnotesize\color{Muted} Tách chủ thể gần, làm mờ hậu cảnh rồi lưu kho.}
+
+        \column{0.03\textwidth}
+        \centering\vspace{0.45cm}{\color{BlueMain}$\rightarrow$}
+
+        \column{0.22\textwidth}
+        {\Large\color{BlueMain}\bfseries 04}\\[2pt]
+        {\small\bfseries Tìm ngữ nghĩa}\\[2pt]
+        {\footnotesize\color{Muted} Tìm lại cảnh bằng câu tiếng Việt hoặc tiếng Anh.}
+    \end{columns}
+
+    \vspace{0.26cm}
+    {\color{BlueLine}\hrule height 0.5pt}
+    \vspace{0.22cm}
+
+    \begin{columns}[T]
+        \column{0.46\textwidth}
+        {\small\color{BlueMain}\bfseries Cách chạy trên máy cục bộ}\par\vspace{5pt}
+        \begin{itemize}\small
+            \item Cài thư viện bằng lệnh \texttt{pip install -r requirements.txt}.
+            \item Chạy \texttt{python app.py} rồi mở \texttt{http://127.0.0.1:7860}.
+            \item Lần đầu chạy Bước 3 và Bước 4 cần mạng để tải 3 mô hình, các lần sau đọc từ bộ nhớ đệm.
+        \end{itemize}
+
+        \column{0.49\textwidth}
+        {\small\color{BlueMain}\bfseries Cách thao tác trên bốn tab \mbox{Gradio}}\par\vspace{5pt}
+        \begin{itemize}\small
+            \item Tab 1 tải 1 đến 3 ảnh, có thể bật cộng nhiễu giả lập để thử Bước 2.
+            \item Tab 2 lấy thẳng ảnh từ Bước 1 hoặc tải riêng ảnh nhiễu và kéo thanh cường độ.
+            \item Tab 3 chỉnh ngưỡng lấy nét cùng độ mờ nền rồi bấm lưu cảnh.
+            \item Tab 4 nhập câu mô tả để tìm, kèm nút xuất và khôi phục kho qua tệp \texttt{.zip}.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 3: BUOC 1 - GHEP ANH
+% ============================================================================
+\begin{frame}{Bước 1 ghép 3 ảnh bức tượng không lộ vết nối}{SIFT, RANSAC và cắt viền đen}
+    {\footnotesize\color{Muted} Trích điểm \texttt{SIFT}, lọc tỷ lệ \mbox{Lowe} 0,75, tìm ma trận \mbox{Homography} bằng \texttt{RANSAC}, trộn mượt rồi cắt viền trống. Chỉ nhận khi đạt từ 15 inlier và 20\%.}
+
+    \vspace{0.18cm}
+    \begin{columns}[T]
+        \column{0.31\textwidth}
+        \anh{0.31\linewidth}{1.35cm}{step1_input_1}{Ảnh 1}\hfill
+        \anh{0.31\linewidth}{1.35cm}{step1_input_2}{Ảnh 2}\hfill
+        \anh{0.31\linewidth}{1.35cm}{step1_input_3}{Ảnh 3}
+
+        \vspace{0.25cm}
+        {\Large\color{BlueMain}\bfseries \PairTwoInliers{} / \PairTwoGood{}}\\[1pt]
+        {\footnotesize\color{Muted} cặp inlier ở lượt ghép ảnh thứ ba}
+        \ke
+        \begin{itemize}\footnotesize
+            \item Lượt ghép ảnh 1 với ảnh 2 giữ \PairOneInliers{} trên \PairOneGood{} cặp điểm.
+            \item Thân tượng trên ảnh chồng khớp sát, không bị bóng đôi.
+            \item Ảnh sau cắt viền còn \CropW$\times$\CropH{} điểm ảnh để đưa sang Bước 2.
+        \end{itemize}
+
+        \column{0.66\textwidth}
+        \anh{0.485\linewidth}{2.25cm}{step1_matches_before}{Cặp điểm trước lọc \texttt{RANSAC}}\hfill
+        \anh{0.485\linewidth}{2.25cm}{step1_matches_after}{Cặp điểm sau lọc \texttt{RANSAC}}
+
+        \vspace{0.18cm}
+        \anh{0.485\linewidth}{2.30cm}{step1_overlay}{Ảnh chồng khung \CanvasW$\times$\CanvasH}\hfill
+        \anh{0.485\linewidth}{2.30cm}{step1_stitched}{Ảnh ghép sau khi cắt viền}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 4: BUOC 2 - KHU NHIEU
+% ============================================================================
+\begin{frame}{Bước 2 Wavelet giữ đường nét tòa nhà rõ hơn NLM}{Thử nhiễu mức 25 trên origin.jpg}
+    {\footnotesize\color{Muted} Ước lượng mức nhiễu một lần rồi truyền chung cho \texttt{NLM} làm mốc và \mbox{Wavelet} \mbox{BayesShrink} trên hệ màu \texttt{YCbCr}.}
+
+    \vspace{0.18cm}
+    \begin{columns}[T]
+        \column{0.58\textwidth}
+        \anh{0.315\linewidth}{2.12cm}{step2_noisy_zoom}{Ảnh nhiễu}\hfill
+        \anh{0.315\linewidth}{2.12cm}{step2_nlm_zoom}{\texttt{NLM}}\hfill
+        \anh{0.315\linewidth}{2.12cm}{step2_wavelet_zoom}{\mbox{Wavelet}}
+
+        \vspace{0.18cm}
+        \centering
+        \anh{0.45\linewidth}{2.08cm}{step2_difference_nlm}{Ảnh sai khác \texttt{NLM}}\hspace{0.05\linewidth}
+        \anh{0.45\linewidth}{2.08cm}{step2_difference_wavelet}{Ảnh sai khác \mbox{Wavelet}}
+
+        \column{0.39\textwidth}
+        \begin{columns}[T]
+            \column{0.48\linewidth}
+            {\Large\color{BlueMain}\bfseries \PsnrWavelet{} dB}\\[1pt]
+            {\scriptsize\color{Muted} \texttt{PSNR} của \mbox{Wavelet}}
+            \column{0.48\linewidth}
+            {\Large\color{BlueMain}\bfseries \SsimWavelet}\\[1pt]
+            {\scriptsize\color{Muted} \texttt{SSIM} của \mbox{Wavelet}}
+        \end{columns}
+
+        \vspace{0.22cm}
+        \footnotesize
+        \begin{tabularx}{\linewidth}{@{}lccc@{}}
+            \toprule
+            Chỉ số & Nhiễu & \texttt{NLM} & \mbox{Wavelet} \\
+            \midrule
+            \texttt{PSNR} dB & \PsnrNoisy & \PsnrNlm & \textcolor{BlueMain}{\bfseries \PsnrWavelet} \\
+            \texttt{SSIM} & \SsimNoisy & \SsimNlm & \textcolor{BlueMain}{\bfseries \SsimWavelet} \\
+            \bottomrule
+        \end{tabularx}
+
+        \vspace{0.24cm}
+        \begin{itemize}\footnotesize
+            \item \texttt{NLM} làm mịn nền trời tối nhưng làm nhòe các nan dọc trên mặt kính.
+            \item \mbox{Wavelet} giữ đường kẻ sắc hơn và vệt sáng sai khác mảnh hơn hẳn.
+            \item Nhóm chọn cố định đầu ra của \mbox{Wavelet} để chuyển sang Bước 3.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 5: BUOC 3 - CHIEU SAU
+% ============================================================================
+\begin{frame}{Bước 3 tách chủ thể và làm mờ nền theo độ sâu}{Depth Anything V2 Small trên dof.jpg}
+    {\footnotesize\color{Muted} Ước lượng bản đồ độ sâu từ một ảnh màu, cắt mặt nạ theo ngưỡng lấy nét, làm mượt biên rồi pha với ảnh làm mờ \mbox{Gaussian}.}
+
+    \vspace{0.14cm}
+    \anh{0.235\textwidth}{1.95cm}{step3_input}{Ảnh đầu vào}\hfill
+    \anh{0.235\textwidth}{1.95cm}{step3_depth}{Bản đồ độ sâu}\hfill
+    \anh{0.235\textwidth}{1.95cm}{step3_soft_mask}{Mặt nạ mềm}\hfill
+    \anh{0.235\textwidth}{1.95cm}{step3_effect}{Ảnh có hiệu ứng}
+
+    \vspace{0.16cm}
+    \begin{columns}[T]
+        \column{0.45\textwidth}
+        \anh{0.47\linewidth}{1.95cm}{step3_blur_9}{Phóng to mức mờ 9}\hfill
+        \anh{0.47\linewidth}{1.95cm}{step3_blur_61}{Phóng to mức mờ 61}
+
+        \column{0.51\textwidth}
+        \vspace{0.08cm}
+        {\small\color{BlueMain}\bfseries Thay đổi khi kéo thanh độ mờ}\par\vspace{5pt}
+        \begin{itemize}\footnotesize
+            \item Ngưỡng mặc định 0,40 giữ trọn nhân vật và tạo dải xám chuyển êm quanh viền tóc.
+            \item Lên mức mờ 61, khuôn mặt nhân vật vẫn nét trong khi đồ bếp phía sau nhòe hẳn.
+            \item Sát mép tóc có quầng sáng mỏng do nhân lọc lớn kéo màu sáng lan nhẹ ra nền tối.
+            \item Khi lưu cảnh, ảnh phục hồi và ảnh hiệu ứng luôn ghi thành hai tệp riêng.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 6: BUOC 4 - TIM KIEM NGU NGHIA
+% ============================================================================
+\begin{frame}{Bước 4 tìm lại cảnh bằng tiếng Việt và tiếng Anh}{CLIP ViT-B/32 đa ngôn ngữ}
+    {\footnotesize\color{Muted} Đưa ảnh và câu mô tả về chung không gian 512 chiều rồi xếp hạng theo độ tương đồng \mbox{Cosine}. Chỉ mục lưu tại \texttt{archive/index.json}.}
+
+    \vspace{0.14cm}
+    \begin{columns}[T]
+        \column{0.45\textwidth}
+        {\footnotesize\color{BlueMain}\bfseries Bốn cảnh trong kho thử nghiệm}\par\vspace{4pt}
+        \anh{0.235\linewidth}{1.15cm}{step4_desk}{Bàn}\hfill
+        \anh{0.235\linewidth}{1.15cm}{step2_wavelet}{Tòa nhà}\hfill
+        \anh{0.235\linewidth}{1.15cm}{step3_input}{Mô hình}\hfill
+        \anh{0.235\linewidth}{1.15cm}{step4_statue}{Tượng}
+
+        \vspace{0.14cm}
+        {\Large\color{BlueMain}\bfseries \ScoreRight}\\[1pt]
+        {\footnotesize\color{Muted} điểm tương đồng cho câu ``bàn phím máy tính''}
+        \ke
+        \begin{itemize}\footnotesize
+            \item Mặc định tìm trên ảnh phục hồi để tránh mất chi tiết đồ vật ở hậu cảnh.
+            \item Hỗ trợ xuất toàn bộ kho ảnh cùng chỉ mục ra tệp \texttt{.zip} và nạp lại khi cần.
+            \item Điểm \ScoreRight{} chỉ dùng để xếp thứ tự ưu tiên giữa các cảnh chứ không phải xác suất đúng.
+        \end{itemize}
+
+        \column{0.52\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_run_step4_keyboard}{Cảnh bàn làm việc đứng đầu danh sách với câu tìm tiếng Việt}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 7: CHAY THU TREN WEB (BUOC 1 VA BUOC 2)
+% ============================================================================
+\begin{frame}{Chạy thử trên web từ ghép ảnh sang khử nhiễu}{Lượt chạy liền mạch với 3 ảnh tượng}
+    \begin{columns}[T]
+        \column{0.485\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_run_step1}{Tab 1 ghép 3 ảnh tượng kèm cộng nhiễu giả lập mức 25}
+        \vspace{0.14cm}
+        \begin{itemize}\footnotesize
+            \item Chương trình báo \texttt{ACCEPTED} với 293 trên 650 cặp inlier ở lượt ghép thứ ba.
+            \item Ảnh nhiễu và ảnh sạch được truyền thẳng sang Tab 2 trên cùng một khung tọa độ.
+        \end{itemize}
+
+        \column{0.485\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_run_step2}{Tab 2 khử nhiễu trực tiếp ảnh nhận từ Tab 1}
+        \vspace{0.14cm}
+        \begin{itemize}\footnotesize
+            \item \texttt{PSNR} tăng từ 20,69 lên 32,88 dB với \texttt{NLM} và 33,66 dB với \mbox{Wavelet}.
+            \item Trên ô phóng to trung tâm, \mbox{Wavelet} giữ rõ hoa văn thân tượng hơn \texttt{NLM}.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 8: CHAY THU TREN WEB (BUOC 3 VA BUOC 4)
+% ============================================================================
+\begin{frame}{Chạy thử trên web tạo độ sâu và tìm kiếm}{Đổi cường độ mờ và truy vấn hai ngôn ngữ}
+    \begin{columns}[T]
+        \column{0.485\textwidth}
+        \anh{\linewidth}{3.35cm}{ui_run_step3_blur61}{Tab 3 làm mờ hậu cảnh mức 61 và lưu thành cảnh Tượng}
+        \vspace{0.16cm}
+        \centering
+        \anh{0.46\linewidth}{1.75cm}{run_blur_9}{Góc nền mức mờ 9}\hspace{0.05\linewidth}
+        \anh{0.46\linewidth}{1.75cm}{run_blur_61}{Góc nền mức mờ 61}
+
+        \column{0.485\textwidth}
+        \anh{\linewidth}{3.35cm}{ui_run_step4}{Tab 4 tìm tiếng Anh ``a figure of a man wearing a hat''}
+        \vspace{0.18cm}
+        \begin{itemize}\footnotesize
+            \item Câu tiếng Anh đưa cảnh Tượng vừa lưu lên đầu với 0,2281 điểm, nhỉnh hơn cảnh kế tiếp 0,2146 điểm.
+            \item Đổi sang câu tiếng Việt ``bàn phím máy tính'', cảnh bàn làm việc đứng đầu với 0,2669 điểm.
+            \item Kệ và chữ in phía sau mờ hẳn khi lên mức 61, riêng bình xanh gần tượng vẫn giữ nét.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 9: LOI 1
+% ============================================================================
+\begin{frame}{Xử lý khi ghép ảnh khác cảnh hoặc bỏ trống ô tìm}{Kiểm tra phản hồi giao diện}
+    \begin{columns}[T]
+        \column{0.485\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_error_step1}{Hai ảnh chuột máy tính đặt trên hai mặt bàn khác nhau}
+        \vspace{0.14cm}
+        \begin{itemize}\footnotesize
+            \item \texttt{RANSAC} chỉ giữ \RejInliers{} trên \RejGood{} cặp điểm nên giao diện báo \texttt{REJECTED}.
+            \item Nút ``Tiếp tục chỉ với ảnh tham chiếu'' hiện ra để đi tiếp Bước 2 chỉ bằng ảnh đầu.
+        \end{itemize}
+
+        \column{0.485\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_error_empty}{Bấm nút tìm kiếm khi ô câu mô tả đang trống}
+        \vspace{0.14cm}
+        \begin{itemize}\footnotesize
+            \item Giao diện bật hộp nhắc màu vàng ở góc trên và để trống lưới kết quả.
+            \item Người dùng chỉ cần nhập lại câu mô tả rồi bấm tìm mà không bị dừng ứng dụng.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 10: LOI 2
+% ============================================================================
+\begin{frame}{Giới hạn trên ảnh phẳng và vật không có trong kho}{Hai ca mô hình sai ý}
+    \begin{columns}[T]
+        \column{0.485\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_error_step3}{Chạy Bước 3 trên ảnh bảng chữ cái phẳng \texttt{dof\_error.jpg}}
+        \vspace{0.14cm}
+        \begin{itemize}\footnotesize
+            \item Ảnh không có chủ thể tách nền nên phép chuẩn hóa kéo giãn sai lệch nhỏ về đoạn 0 đến 1.
+            \item Mặt nạ chọn \FlatRatio\% diện tích và cắt ngang mặt bảng làm góc dưới bị mờ.
+        \end{itemize}
+
+        \column{0.485\textwidth}
+        \anh{\linewidth}{4.25cm}{ui_error_step4}{Tìm ``con chó'' khi cả 4 cảnh trong kho đều không có chó}
+        \vspace{0.14cm}
+        \begin{itemize}\footnotesize
+            \item Cảnh bức tượng vẫn xếp đầu với 0,2204 điểm, sát mức 0,2281 của câu tả đúng.
+            \item Đặt ngưỡng cắt cố định dễ loại nhầm ảnh đúng nên người dùng cần nhìn lại lưới kết quả.
+        \end{itemize}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 11: HAN CHE QUAN SAT DUOC
+% ============================================================================
+\begin{frame}{Bốn hạn chế nhóm ghi nhận khi chạy thực tế}{Tổng hợp theo từng bước xử lý}
+    \begin{columns}[T]
+        \column{0.51\textwidth}
+        \vspace{0.05cm}
+        {\small\color{BlueMain}\bfseries 01\hspace{0.45em}Bước 1 ghép ảnh}\\[2pt]
+        {\footnotesize Cắt gọn viền đen thành hình chữ nhật kín làm mất một phần chi tiết rìa bàn và hộp giấy.}
+        \ke
+        {\small\color{BlueMain}\bfseries 02\hspace{0.45em}Bước 2 khử nhiễu}\\[2pt]
+        {\footnotesize Hai bộ lọc hợp với nhiễu hạt nhỏ nên không khử sạch nhiễu đốm lớn trên ảnh thật \texttt{noise.jpg}.}
+        \ke
+        {\small\color{BlueMain}\bfseries 03\hspace{0.45em}Bước 3 chiều sâu}\\[2pt]
+        {\footnotesize Mặt nạ cắt theo độ xa gần chứ không nhận diện vật thể nên kệ và bình ở cùng tầm gần vẫn giữ nét.}
+        \ke
+        {\small\color{BlueMain}\bfseries 04\hspace{0.45em}Bước 4 tìm kiếm}\\[2pt]
+        {\footnotesize Luôn trả về ảnh điểm cao nhất dù kho không có vật cần tìm và chưa khoanh vùng vị trí vật thể.}
+
+        \column{0.45\textwidth}
+        {\footnotesize\color{BlueMain}\bfseries Nhiễu đốm lớn trên \texttt{noise.jpg}}\par\vspace{5pt}
+        \anh{0.47\linewidth}{1.95cm}{error_noise_clean_zoom}{Ảnh sạch}\hfill
+        \anh{0.47\linewidth}{1.95cm}{error_noise_noisy_zoom}{\texttt{noise.jpg}}
+
+        \vspace{0.14cm}
+        \anh{0.47\linewidth}{1.95cm}{error_noise_nlm_zoom}{\texttt{NLM}}\hfill
+        \anh{0.47\linewidth}{1.95cm}{error_noise_wavelet_zoom}{\mbox{Wavelet}}
+
+        \vspace{0.10cm}
+        {\scriptsize\color{Muted} \texttt{PSNR} chỉ tăng từ \PsnrRealNoisy{} lên \PsnrRealNlm{} dB với \texttt{NLM} và \PsnrRealWavelet{} dB với \mbox{Wavelet}.}
+    \end{columns}
+\end{frame}
+
+% ============================================================================
+% SLIDE 12: PHAN CONG NHOM
+% ============================================================================
+\begin{frame}{Phân công thực hiện của nhóm}{Đóng góp của ba thành viên}
+    \vspace{0.25cm}
+    \small
+    \begin{tabularx}{\textwidth}{@{}L{3.6cm}L{1.8cm}Yr@{}}
+        \toprule
+        \textcolor{BlueMain}{\bfseries Họ và tên} & \textcolor{BlueMain}{\bfseries Mã số} & \textcolor{BlueMain}{\bfseries Nhiệm vụ phụ trách} & \textcolor{BlueMain}{\bfseries Tỷ lệ} \\
+        \midrule
+        \StudentName & \StudentID & Cài đặt Bước 1 gồm \texttt{SIFT}, \texttt{RANSAC}, ghép ảnh và nhánh dự phòng, kiểm thử ứng dụng và viết báo cáo. & 33,3\% \\ \addlinespace[6pt]
+        Nguyễn Hữu Đức & 23200007 & Cài đặt Bước 2 gồm \texttt{NLM}, \mbox{Wavelet} \mbox{BayesShrink}, \texttt{PSNR}, \texttt{SSIM} và Bước 3 gồm bản đồ độ sâu, mặt nạ mềm, làm mờ nền. & 33,3\% \\ \addlinespace[6pt]
+        Trần Đăng Bảo & 23200065 & Cài đặt Bước 4 gồm \texttt{CLIP} đa ngôn ngữ, sao lưu tệp \texttt{.zip}, dựng giao diện \mbox{Gradio} bốn bước và chuẩn bị trình diễn. & 33,3\% \\
+        \bottomrule
+    \end{tabularx}
+
+    \vfill
+    {\color{BlueLine}\hrule height 0.5pt}
+    \vspace{0.35cm}
+    \centering
+    {\Large\color{BlueMain}\bfseries Cảm ơn thầy và các bạn đã theo dõi}\\[4pt]
+    {\small\color{Muted} Nhóm sẵn sàng chạy trực tiếp ứng dụng và giải đáp câu hỏi}
+    \vspace{0.30cm}
+\end{frame}
+
+\end{document}

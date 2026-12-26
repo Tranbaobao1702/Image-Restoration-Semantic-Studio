@@ -1,12 +1,21 @@
-﻿% ============================================================================
+% ============================================================================
 % CAU HINH DUNG CHUNG (Ke thua tu mau report/config.tex)
 % ============================================================================
 
-% Tieng Viet va font chu
-\usepackage[utf8]{inputenc}
-\usepackage[T5]{fontenc}
-\usepackage[main=vietnamese,english]{babel}
-\usepackage{lmodern}
+% Tieng Viet va font chu Times New Roman
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T5]{fontenc}
+    \usepackage[main=vietnamese,english]{babel}
+    \usepackage{mathptmx}
+\else
+    \usepackage{fontspec}
+    \setmainfont{Times New Roman}
+    \setsansfont{Times New Roman}
+    \setmonofont[Scale=0.88]{Consolas}
+    \usepackage[main=vietnamese,english]{babel}
+\fi
 
 % Kho giay va doan van
 \usepackage[
@@ -25,20 +34,28 @@
 
 % Hinh anh, bang va danh sach
 \usepackage{graphicx}
-\graphicspath{{images/}}
+\graphicspath{{images/}{../results/figures/}}
 \usepackage{float}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{array}
 \usepackage{multirow}
 \usepackage{caption}
-\captionsetup{font=small,labelfont=bf,skip=4pt}
+\usepackage{subcaption}
+\captionsetup{font=small,skip=4pt,labelsep=period}
+\captionsetup[sub]{font=small,labelfont=normalfont,skip=2pt,justification=centering}
+
+% Bang, so do va chu thich dung chung mot co chu
+\makeatletter
+\g@addto@macro\@floatboxreset{\small}
+\makeatother
+\renewcommand{\arraystretch}{1.08}
 \usepackage{enumitem}
 \setlist[itemize]{topsep=2pt,itemsep=1pt,parsep=0pt}
 \setlist[enumerate]{topsep=2pt,itemsep=1pt,parsep=0pt}
 
 % Khoang cach float gon gang de kiem soat <= 10 trang noi dung
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
 \setlength{\floatsep}{6pt plus 2pt minus 2pt}
 \setlength{\intextsep}{8pt plus 2pt minus 2pt}
 \renewcommand{\topfraction}{0.92}
@@ -47,44 +64,11 @@
 \renewcommand{\floatpagefraction}{0.85}
 \setlength{\emergencystretch}{2em}
 
-% Mau sac
-\usepackage{xcolor}
-\definecolor{AccentBlue}{HTML}{155E9E}
-\definecolor{CodeBackground}{HTML}{F5F7FA}
-\definecolor{CodeComment}{HTML}{527A5A}
-\definecolor{CodeKeyword}{HTML}{005CC5}
-\definecolor{CodeString}{HTML}{A31515}
-\definecolor{CodeNumber}{HTML}{777777}
-\definecolor{SoftBg}{HTML}{EEF4FA}
-
-% Cong thuc, so do TikZ va do thi
+% Cong thuc va so do TikZ
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.18}
-\usepackage{needspace}
-
-% Ma nguon
-\usepackage{listings}
-\lstdefinestyle{reportcode}{
-    backgroundcolor=\color{CodeBackground},
-    basicstyle=\ttfamily\footnotesize,
-    breaklines=true,
-    captionpos=b,
-    commentstyle=\color{CodeComment},
-    frame=single,
-    keepspaces=true,
-    keywordstyle=\color{CodeKeyword}\bfseries,
-    numbers=left,
-    numbersep=8pt,
-    numberstyle=\tiny\color{CodeNumber},
-    showstringspaces=false,
-    stringstyle=\color{CodeString},
-    tabsize=4
-}
-\lstset{style=reportcode}
 
 % Tieu de chuong va muc (tinh chinh gon cho bo cuc 2 chuong / 10 trang)
 \usepackage{titlesec}
@@ -103,37 +87,32 @@
 \usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\itshape \ShortCourseName}
-\fancyhead[R]{\small\itshape \leftmark}
-\fancyfoot[L]{\scriptsize \FooterText}
-\fancyfoot[R]{\scriptsize Trang\space\thepage}
+\fancyhead[L]{\small \ShortReportTitle}
+\fancyhead[R]{\small \leftmark}
+\fancyfoot[C]{\small \thepage}
 \renewcommand{\headrulewidth}{0.3pt}
-\renewcommand{\footrulewidth}{0.3pt}
-\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\space #1}{}}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\space\thechapter}{}}
 
 \fancypagestyle{plain}{
     \fancyhf{}
-    \fancyfoot[L]{\scriptsize \FooterText}
-    \fancyfoot[R]{\scriptsize Trang\space\thepage}
+    \fancyfoot[C]{\small \thepage}
     \renewcommand{\headrulewidth}{0pt}
-    \renewcommand{\footrulewidth}{0.3pt}
+    \renewcommand{\footrulewidth}{0pt}
 }
 
 % Lien ket va tham chieu cheo
 \usepackage{hyperref}
 \hypersetup{
-    colorlinks=true,
-    linkcolor=AccentBlue,
-    citecolor=AccentBlue,
-    urlcolor=AccentBlue,
+    hidelinks,
     pdftitle={\ReportTitle},
     pdfauthor={\StudentName}
 }
 \usepackage[nameinlink,noabbrev]{cleveref}
 \crefname{figure}{Hình}{Các hình}
 \crefname{table}{Bảng}{Các bảng}
-\crefname{lstlisting}{Đoạn mã}{Các đoạn mã}
-\crefname{listing}{Đoạn mã}{Các đoạn mã}
+\crefname{subfigure}{Hình}{Các hình}
+\Crefname{subfigure}{Hình}{Các hình}
 \crefname{equation}{công thức}{các công thức}
 \Crefname{equation}{Công thức}{Các công thức}
 \crefname{chapter}{chương}{các chương}
@@ -144,9 +123,6 @@
 \Crefname{appendix}{Phụ lục}{Các phụ lục}
 \Crefname{figure}{Hình}{Các hình}
 \Crefname{table}{Bảng}{Các bảng}
-\Crefname{lstlisting}{Đoạn mã}{Các đoạn mã}
-\Crefname{listing}{Đoạn mã}{Các đoạn mã}
-\renewcommand{\lstlistingname}{Đoạn mã}
 \newcommand{\crefpairconjunction}{ và }
 \newcommand{\crefmiddleconjunction}{, }
 \newcommand{\creflastconjunction}{ và }

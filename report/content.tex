@@ -1,448 +1,416 @@
 % ============================================================================
-% NOI DUNG BAO CAO DO AN CUOI KY (TOI DA 10 TRANG NOI DUNG CHINH)
-% Tai lieu tham khao va Phu luc A, B, C tinh rieng sau \clearpage.
+% NOI DUNG BAO CAO DO AN CUOI KY
 % ============================================================================
 
-\input{generated/macros}
+\input{macros}
 
-% Ho tro tieng Viet trong khoi ma nguon Python sinh boi report/build_assets.py
-\lstset{language=Python, basicstyle=\ttfamily\scriptsize, basewidth=0.5em,
-        escapeinside={(*@}{@*)}, breakatwhitespace=true,
-        xleftmargin=3.4pt, xrightmargin=3.4pt}
+% Anh con: \anhcon{be rong}{chieu cao}{ten tep}{chu thich}, nhan la fig:<ten tep>
+\newcommand{\anhcon}[4]{%
+    \begin{subfigure}[t]{#1\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=#2,keepaspectratio]{#3.jpg}
+        \caption{#4}
+        \label{fig:#3}
+    \end{subfigure}}
 
-\newcommand{\codelisting}[3]{%
-    \par\medskip\needspace{7\baselineskip}%
-    \lstinputlisting[caption={#2}, label={#3}]{generated/code/#1.py}\par\medskip}
-
-\makeatletter
-\newcommand{\inputrows}[1]{\@@input #1 }
-\makeatother
-
-% ============================================================================
-\chapter{Tổng quan kiến trúc và lựa chọn kỹ thuật}
-% ============================================================================
-
-\section{Tổng quan bài toán, kiến trúc và cách dùng ứng dụng}
-
-Ứng dụng web của nhóm nhận đầu vào là 1 đến 3 ảnh chụp cùng một cảnh có vùng chồng lấp. Dữ liệu ảnh lần lượt đi qua bốn bước nối tiếp gồm căn chỉnh ghép ảnh, khử nhiễu phục hồi chất lượng, làm mờ hậu cảnh theo độ sâu tương đối và lập chỉ mục tìm kiếm bằng câu mô tả. Nếu người dùng chỉ tải lên 1 ảnh đơn, Bước~1 bỏ qua khâu ghép và chuyển thẳng ảnh đó sang Bước~2. Nếu ghép 2 hoặc 3 ảnh thất bại do hai khung hình không đủ điểm khớp, giao diện hiện nút dự phòng \texttt{FALLBACK} để người dùng tiếp tục xử lý trên ảnh tham chiếu đầu tiên thay vì dừng quy trình.
-
-Giao diện web được xây dựng bằng thư viện \mbox{Gradio} \cite{gradio} gồm bốn tab tương ứng bốn bước, tách biệt với phần xử lý thuật toán đặt trong thư mục \texttt{src/} như liệt kê tại \Cref{tab:modules}. Ảnh kết quả giữa các bước được truyền tự động qua năm biến trạng thái phiên làm việc \texttt{gr.State} ở định dạng màu \texttt{BGR} của \mbox{OpenCV} \cite{opencv}, gồm \texttt{state\_ref\_bgr}, \texttt{state\_stitched\_bgr}, \texttt{state\_auto\_clean\_bgr}, \texttt{state\_restored\_bgr} và \texttt{state\_bokeh\_bgr}. Các mảng ảnh này chỉ chuyển sang hệ màu \texttt{RGB} ngay trước khi hiển thị lên trình duyệt. Nhìn sơ đồ luồng trên \Cref{fig:arch}, kết quả của bước trước tự động làm đầu vào cho bước kế tiếp và có nhánh rẽ dự phòng khi ghép ảnh bị từ chối.
-
-\begin{figure}[htbp]
-    \centering
-    \begin{tikzpicture}[
-        node distance=8mm and 10mm, >=Stealth,
-        box/.style={draw=AccentBlue, fill=SoftBg, rounded corners=3pt,
-                    align=center, font=\scriptsize\bfseries,
-                    inner xsep=4pt, inner ysep=4pt,
-                    minimum height=15mm, text width=2.75cm},
-        sub/.style={draw=gray!70, fill=white, rounded corners=3pt,
-                    align=center, font=\scriptsize,
-                    inner xsep=4pt, inner ysep=4pt,
-                    minimum height=12mm, text width=2.75cm},
-        arr/.style={->, thick, draw=AccentBlue!85}
-    ]
-        \node[box] (in) {Đầu vào\\1 đến 3 ảnh\\{\normalfont\scriptsize tùy chọn nhiễu}};
-        \node[box, right=of in] (s1) {Bước 1 căn chỉnh\\SIFT và RANSAC\\{\normalfont\scriptsize Feather Blending}};
-        \node[box, right=of s1] (s2) {Bước 2 phục hồi\\NLM và Wavelet\\{\normalfont\scriptsize BayesShrink YCbCr}};
-        \node[box, right=of s2] (s3) {Bước 3 chiều sâu\\Depth Anything\\{\normalfont\scriptsize V2, mặt nạ mềm}};
-
-        \node[sub, below=of s1] (fb) {\texttt{REJECTED}, dự phòng\\Dùng ảnh tham chiếu};
-        \node[sub, below=of s2] (arc) {Kho lưu trữ cục bộ\\{\scriptsize\texttt{archive/index.json}}\\xuất và nhập \texttt{.zip}};
-        \node[box, at=(s3 |- arc)] (s4) {Bước 4 tìm kiếm\\CLIP đa ngôn ngữ\\{\normalfont\scriptsize Việt và Anh, 512 chiều}};
-
-        \path (s1.east) -- (s2.west) coordinate[midway] (gap12);
-
-        \draw[arr] (in.east) -- (s1.west);
-        \draw[arr] (s1.east) -- node[above, yshift=1.5pt, font=\tiny]{\texttt{ACCEPTED}} (s2.west);
-        \draw[arr] (s2.east) -- node[above, yshift=1.5pt, font=\tiny]{\texttt{restored}} (s3.west);
-        \draw[arr] (s3.south) -- node[right, xshift=1pt, font=\tiny]{\texttt{bokeh}} (s4.north);
-        \draw[arr] (s2.south) -- node[right, xshift=1pt, font=\tiny]{\texttt{restored}} (arc.north);
-        \draw[arr,<->] (arc.east) -- (s4.west);
-        \draw[arr, dashed] (s1.south) -- (fb.north);
-        \draw[arr, dashed] (fb.east) -- (gap12 |- fb.east) |- ([yshift=-4.5mm]s2.west);
-    \end{tikzpicture}
-    \caption{Sơ đồ bốn bước xử lý nối tiếp, luồng biến trạng thái \texttt{gr.State} và nhánh dự phòng khi ghép ảnh bị từ chối.}
-    \label{fig:arch}
-\end{figure}
-
-\begin{table}[htbp]
-    \centering
-    \caption{Các tệp mã nguồn chính trong ứng dụng.}
-    \label{tab:modules}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}llX@{}}
+% Bang ham: cot ten ham, dau vao, xu ly chinh, dau ra
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newenvironment{banghamso}{%
+    \small
+    \tabularx{\textwidth}{@{}L{4.25cm}L{2.7cm}YL{2.85cm}@{}}
         \toprule
-        Tệp mã nguồn & Bước phụ trách & Kỹ thuật cài đặt và dữ liệu vào ra chính \\
+        Hàm & Đầu vào & Xử lý chính & Đầu ra \\
         \midrule
-        \texttt{app.py} & Giao diện web & Ứng dụng \mbox{Gradio} 4 tab, giữ ảnh giữa các bước bằng \texttt{gr.State}, báo lỗi đầu vào và thiếu mô hình qua \texttt{gr.Error}, \texttt{gr.Warning}. \\
-        \texttt{src/stitching.py} & Bước 1 & Trích đặc trưng \texttt{SIFT}, so khớp \texttt{BFMatcher}, lọc tỷ lệ \texttt{Lowe} và \texttt{RANSAC}, dựng ảnh chồng sau biến đổi, trộn mượt \mbox{Feather} \mbox{Blending}. \\
-        \texttt{src/restore.py} & Bước 2 & Cộng nhiễu Gaussian giả lập, khử nhiễu \texttt{NLM} và Wavelet \mbox{BayesShrink}, phóng to vùng trung tâm, tính \texttt{PSNR}, \texttt{SSIM} và bản đồ sai khác. \\
-        \texttt{src/depth.py} & Bước 3 & Nạp mô hình Depth Anything V2 Small có bắt ngoại lệ, sinh bản đồ màu Inferno, mặt nạ mềm Gaussian, biên Canny và làm mờ nền. \\
-        \texttt{src/search.py} & Bước 4 & Không gian 512 chiều của \texttt{CLIP} ViT-B/32, nhánh văn bản đa ngôn ngữ kèm tầng \texttt{2\_Dense}, Cosine \mbox{Similarity}, xuất và nhập tệp \texttt{.zip}. \\
+}{%
+        \bottomrule
+    \endtabularx}
+
+% ============================================================================
+\chapter{Cách dùng và cách hoạt động của ứng dụng}
+% ============================================================================
+
+\section{Ứng dụng làm gì}
+
+Khi chụp cùng một khung cảnh bằng điện thoại cầm tay, các tấm ảnh thường lệch góc nhau và dễ bị nhiễu hạt nếu thiếu sáng. Nhóm xây dựng ứng dụng web nhận 1 đến 3 tấm ảnh như vậy để ghép chung về một khung, khử nhiễu hạt và làm mờ hậu cảnh tách nổi chủ thể. Cảnh sau xử lý được lưu vào kho trên đĩa để người dùng tìm lại bằng một câu mô tả. Bốn bước này nối tiếp nhau, lấy kết quả bước trước làm đầu vào cho bước sau như ở \Cref{tab:io}.
+
+\begin{table}[H]
+    \centering
+    \caption{Đầu vào và đầu ra của bốn bước xử lý}
+    \label{tab:io}
+    \begin{tabularx}{\textwidth}{@{}L{4.2cm}L{4.6cm}Y@{}}
+        \toprule
+        Bước & Đầu vào & Đầu ra \\
+        \midrule
+        1. Căn chỉnh và ghép ảnh & 1 đến 3 ảnh chụp cùng cảnh & Ảnh ghép đã cắt viền, trạng thái \texttt{ACCEPTED} hoặc \texttt{REJECTED} kèm lý do \\
+        2. Phục hồi ảnh bị nhiễu & Ảnh ghép hoặc ảnh đơn bị nhiễu & Ảnh đã phục hồi, vùng phóng to so sánh, ảnh sai khác và chỉ số chất lượng \\
+        3. Xử lý theo chiều sâu & Ảnh đã phục hồi & Bản đồ độ sâu, mặt nạ mềm, biên đối tượng và ảnh có hiệu ứng \\
+        4. Tìm ảnh bằng câu mô tả & Các cảnh đã lưu và câu mô tả & Danh sách cảnh phù hợp xếp theo điểm tương đồng \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-Ứng dụng chạy trên Python bản 3.10 đến 3.12 và đã được kiểm thử thực tế với Python~\PyVer, \mbox{PyTorch}~\TorchVer, \mbox{Transformers}~\TransformersVer, \mbox{Gradio}~\GradioVer{} cùng \mbox{OpenCV}~\CvVer. Sau khi cài đặt các thư viện trong \texttt{requirements.txt}, người dùng khởi chạy bằng lệnh \texttt{python app.py} rồi mở trình duyệt tại địa chỉ \texttt{http://127.0.0.1:7860}. Ở lần chạy đầu tiên của Bước~3 và Bước~4, các tệp trọng số từ Hugging Face được tự động tải về bộ nhớ đệm cục bộ hoặc thư mục \texttt{hf\_cache/} với dung lượng chi tiết trình bày ở \Cref{app:setup}. Trên giao diện Tab Bước~1 ở \Cref{fig:ui-step1}, người dùng tải lên 1 đến 3 ảnh cùng cảnh để xem bốn khung kết quả trung gian và ảnh ghép hoàn chỉnh. Sau đó người dùng lần lượt sang Tab~2 để chỉnh cường độ khử nhiễu $h$, sang Tab~3 để chỉnh ngưỡng lấy nét cùng độ mờ hậu cảnh rồi lưu cảnh vào kho, và sang Tab~4 để tìm ảnh bằng câu mô tả tiếng Việt hoặc tiếng Anh cũng như sao lưu chỉ mục qua tệp \texttt{.zip}.
+Chương này trình bày cách cài đặt, thao tác trên trình duyệt cùng lựa chọn kỹ thuật, các hàm xử lý và kết quả thử nghiệm riêng của từng bước. \Cref{chap:run} trình bày một lượt chạy liền mạch qua bốn bước trên giao diện web, các tình huống lỗi và hạn chế nhóm quan sát được.
 
-\begin{figure}[htbp]
+\section{Cách dùng ứng dụng}
+
+Người dùng cài các thư viện trong tệp \texttt{requirements.txt}, chạy lệnh \texttt{python app.py} tại thư mục gốc rồi mở trình duyệt ở địa chỉ \texttt{http://127.0.0.1:7860}. Ở lần đầu chạy Bước~3 và Bước~4, máy cần có mạng để tự tải ba mô hình học sâu liệt kê tại \Cref{app:setup}, còn những lần sau chương trình nạp thẳng từ bộ nhớ đệm cục bộ. Nhóm chọn thư viện \mbox{Gradio} để dựng giao diện web ngay trong \mbox{Python} vì có sẵn khung tải tệp, thanh trượt tham số và biến \texttt{gr.State} truyền ảnh giữa các tab. Khi đầu vào không hợp lệ hoặc máy thiếu mô hình, giao diện bật hộp thông báo tiếng Việt nêu rõ nguyên nhân. Cửa sổ trình duyệt gồm bốn tab tương ứng với bốn bước:
+\begin{enumerate}
+    \item Ở tab 1, người dùng tải lên 1 đến 3 ảnh cùng cảnh, có thể bật ô cộng nhiễu giả lập để thử nghiệm rồi bấm nút ghép ảnh.
+    \item Ở tab 2, người dùng bấm nút khử nhiễu trên ảnh chuyển sang từ Bước~1 hoặc tải riêng một ảnh nhiễu khác lên và kéo thanh trượt chỉnh cường độ lọc.
+    \item Ở tab 3, người dùng bấm tạo hiệu ứng chiều sâu, chỉnh ngưỡng lấy nét cùng độ mờ hậu cảnh, đặt tên gợi nhớ rồi lưu cảnh vào kho ảnh.
+    \item Ở tab 4, người dùng nhập câu mô tả bằng tiếng Việt hoặc tiếng Anh để tìm lại cảnh đã lưu, hoặc mở mục sao lưu để xuất và khôi phục kho ảnh qua tệp \texttt{.zip}.
+\end{enumerate}
+
+\section{Căn chỉnh và ghép ảnh}
+
+Bước~1 tìm các cặp điểm tương ứng giữa 2 đến 3 ảnh chụp cùng cảnh, ước lượng phép biến đổi hình học để đưa chúng về chung một khung tọa độ và kiểm tra kết quả ghép có hợp lệ hay không. Nhóm dùng bộ trích đặc trưng bất biến theo tỷ lệ \texttt{SIFT} trong thư viện \mbox{OpenCV} vì ảnh chụp cầm tay thường xoay nghiêng nhẹ, lệch khoảng cách hoặc chênh sáng giữa các lần bấm máy. Các điểm đặc trưng được đối sánh sơ bộ rồi lọc bằng tỷ lệ khoảng cách \mbox{Lowe} để bỏ bớt những cặp dễ nhầm trên nền lặp lại. Sau đó, nhóm chạy thuật toán lấy mẫu ngẫu nhiên \texttt{RANSAC} để khớp ma trận biến đổi phối cảnh phẳng \mbox{Homography} và chỉ giữ các cặp điểm tuân theo cùng một phép biến đổi, gọi là inlier.
+
+Trong tệp \texttt{src/stitching.py}, hàm \texttt{run\_stitching} lấy ảnh đầu tiên làm ảnh tham chiếu rồi ghép lần lượt từng ảnh tiếp theo vào khung hiện tại qua sáu hàm con ở \Cref{tab:f1}. Nếu đầu vào chỉ có 1 ảnh đơn, hàm bỏ qua khâu ghép và chuyển thẳng ảnh đó sang Bước~2.
+
+\begin{table}[H]
     \centering
-    \includegraphics[width=0.88\textwidth,height=7.0cm,keepaspectratio]{ui_step1_accepted.png}
-    \caption{Giao diện web ở Tab Bước~1 sau khi ghép thành công ba ảnh cùng cảnh đạt trạng thái \texttt{ACCEPTED}, hiển thị bốn khung trung gian gồm cả ảnh chồng sau biến đổi cùng ảnh ghép hoàn chỉnh.}
-    \label{fig:ui-step1}
-\end{figure}
-
-\section{Lựa chọn kỹ thuật cho bốn bước xử lý}
-
-\subsection{Bước 1 về căn chỉnh và hợp nhất ảnh}
-
-Ảnh chụp cầm tay cùng một cảnh thường lệch góc quay, vị trí đặt máy và phối cảnh mặt phẳng. Nhóm chọn đặc trưng cục bộ \texttt{SIFT}, viết tắt của Scale-Invariant Feature Transform \cite{lowe2004}, trong thư viện \mbox{OpenCV} \cite{opencv} thay vì so khớp mẫu trực tiếp hay đặc trưng nhị phân đơn giản, vì \texttt{SIFT} bền vững trước phép đổi tỷ lệ, phép xoay và chênh lệch sáng nhẹ giữa các tấm ảnh. Khi đầu vào có 3 ảnh, hàm \texttt{run\_stitching} ghép nối tiếp ảnh mới vào khung ảnh ghép tạm thời. Với mỗi cặp ảnh, hàm \texttt{stitch\_pair} trong \texttt{src/stitching.py} thực hiện bốn bước con sau:
-\begin{itemize}
-    \item So khớp đặc trưng và lọc tỷ lệ khoảng cách bằng cách đối chiếu các vector mô tả 128 chiều qua hàm {\small\texttt{BFMatcher.\allowbreak knnMatch(k=2)}} rồi giữ lại các cặp thỏa điều kiện tỷ lệ khoảng cách Lowe $d_1 < 0{,}75\,d_2$, trong đó $d_1$ và $d_2$ là khoảng cách Euclid tới hai điểm lân cận gần nhất. Bước lọc này loại bỏ nhiều điểm dễ nhầm trên vùng họa tiết lặp lại như đường mạch gạch. Khung “Cặp điểm khớp trước lọc RANSAC” trên giao diện vẽ tối đa 100 cặp điểm ngay sau bước lọc tỷ lệ này.
-    \item Ước lượng ma trận biến đổi phối cảnh và kiểm duyệt hai ngưỡng bằng thuật toán \texttt{RANSAC}, viết tắt của Random Sample Consensus \cite{fischler1981}, với ngưỡng sai số chiếu lại $5{,}0$~px để tìm ma trận \mbox{Homography} $H \in \mathbb{R}^{3\times 3}$ và tách các cặp điểm khớp hợp lệ gọi là inlier. Cặp ảnh chỉ nhận trạng thái \texttt{ACCEPTED} khi đạt đồng thời tối thiểu 15 điểm inlier và tỷ lệ inlier trên tổng số điểm qua lọc Lowe đạt từ $20\%$ trở lên. Nếu không thỏa một trong hai điều kiện, hàm trả về trạng thái \texttt{REJECTED} kèm con số thực tế và mở nút dự phòng để dùng ảnh tham chiếu.
-    \item Tính khung chứa, mặt nạ hợp lệ và ảnh chồng sau biến đổi bằng cách chiếu bốn góc của ảnh thứ hai qua ma trận $H$ rồi hợp với bốn góc ảnh tham chiếu để xác định biên tọa độ. Ma trận tịnh tiến $H_t$ dịch toàn bộ khung về miền tọa độ dương để hàm \texttt{warpPerspective} không cắt mất vùng biên mở rộng. Để tránh mất các điểm ảnh có màu đen thật bên trong balo đen hoặc dây điện đen, hàm biến đổi phối cảnh một mặt nạ trắng toàn giá trị 255 qua cùng ma trận $H_t H$ bằng nội suy gần nhất để tạo mặt nạ \texttt{mask\_mov}. Trước khi trộn mượt, hàm dựng khung “Ảnh chồng sau biến đổi” bằng cách giữ nguyên hai vùng riêng biệt và trộn đều $50\%$ cường độ sáng của hai ảnh tại vùng giao nhau để người dùng kiểm tra trực tiếp độ khớp hình học.
-    \item Trộn mượt vùng chồng lấp bằng kỹ thuật \mbox{Feather} \mbox{Blending} dựa trên phép biến đổi khoảng cách Euclid \texttt{distanceTransform} tính từ biên trong của từng mặt nạ hợp lệ để xóa đường ranh giới gắt do chênh phơi sáng:
-    \begin{equation}
-        I_{\text{out}}(p) = \frac{d_{\text{ref}}(p)}{d_{\text{ref}}(p) + d_{\text{mov}}(p) + \epsilon} I_{\text{ref}}(p)
-        + \frac{d_{\text{mov}}(p)}{d_{\text{ref}}(p) + d_{\text{mov}}(p) + \epsilon} I_{\text{mov}}(p),
-    \end{equation}
-    trong đó $d_{\text{ref}}(p)$ và $d_{\text{mov}}(p)$ là khoảng cách từ điểm ảnh $p$ tới biên vùng hợp lệ của ảnh tham chiếu và ảnh biến đổi, còn hằng số nhỏ $\epsilon = 10^{-6}$ giúp mẫu số luôn khác 0.
-\end{itemize}
-
-\subsection{Bước 2 về phục hồi ảnh bị nhiễu Gaussian}
-
-Nhóm chọn nhiễu cộng Gaussian theo mô hình $Y = X + \eta$ với nhiễu ngẫu nhiên $\eta \sim \mathcal{N}(0, \sigma^2)$ có độ lệch chuẩn $\sigma$ làm dạng suy biến trọng tâm, vì đây là dạng nhiễu hạt phổ biến trên cảm biến máy ảnh khi chụp trong phòng thiếu sáng. Trong \texttt{src/restore.py}, hai phương pháp khử nhiễu được chạy song song trên cùng ảnh đầu vào để đặt cạnh nhau đối chiếu:
-\begin{itemize}
-    \item Phương pháp cơ sở \texttt{NLM}, viết tắt của Non-Local Means \cite{buades2005}, dùng hàm {\small\texttt{cv2.fastNlMeans\-DenoisingColored}} với cửa sổ mẫu cục bộ $7\times 7$, cửa sổ tìm kiếm $21\times 21$ và tham số cường độ lọc $h = h_{\text{color}} = \text{strength}$. Thuật toán \texttt{NLM} tính trung bình có trọng số của các vùng ảnh nhỏ có cấu trúc tương tự quanh điểm đang xét. Cách làm này giữ biên vật thể khá rõ nhờ dùng tính lặp lại cục bộ trong cảnh, nhưng tốn thời gian tính toán trên \texttt{CPU} khi khung ảnh lớn và thường còn sót nhiễu màu ở vùng tối.
-    \item Phương pháp Wavelet \mbox{BayesShrink} \cite{chang2000} chuyển ảnh từ hệ màu \texttt{RGB} sang \texttt{YCbCr} để tách riêng kênh độ sáng \texttt{Y} chứa cấu trúc cạnh khỏi hai kênh sắc độ \texttt{Cb} và \texttt{Cr} vốn tập trung nhiều nhiễu màu tần số cao. Hàm \texttt{estimate\_sigma} ước lượng độ lệch chuẩn nhiễu $\hat{\sigma}$ từ các hệ số wavelet chi tiết, sau đó hàm \texttt{denoise\_wavelet} lọc ngưỡng mềm thích nghi trên từng băng con theo ngưỡng $T_B = \sigma_{\text{eff}}^2 / \sigma_X$, trong đó $\sigma_{\text{eff}} = \hat{\sigma}\cdot(\text{strength}/10)$ và $\sigma_X$ là độ lệch chuẩn ước lượng của tín hiệu ảnh sạch trong băng con tương ứng.
-\end{itemize}
-
-Khi có ảnh sạch đối chiếu $X$, hàm \texttt{restore\_denoising} đánh giá ảnh sau khử nhiễu $\hat{X}$ bằng hai chỉ số định lượng. Chỉ số thứ nhất là tỷ số tín hiệu trên nhiễu đỉnh \texttt{PSNR}, viết tắt của Peak Signal-to-Noise Ratio, tính bằng $\mathrm{PSNR} = 10\log_{10}(255^2 / \mathrm{MSE})$ theo đơn vị \texttt{dB} với $\mathrm{MSE}$ là sai số bình phương trung bình trên toàn bộ điểm ảnh giữa $X$ và $\hat{X}$. Chỉ số thứ hai là độ tương đồng cấu trúc \texttt{SSIM}, viết tắt của Structural Similarity Index Measure, đo đồng thời độ sáng, độ tương phản và tương quan cấu trúc cục bộ trong khoảng từ 0 đến 1. Để hỗ trợ kiểm thử trực tiếp trên giao diện web, chế độ cộng nhiễu giả lập ở Bước~1 thực hiện ghép khung ảnh sạch trước rồi mới cộng nhiễu Gaussian lên khung ảnh ghép và lưu giữ bản ghép sạch đồng bộ tọa độ cho Bước~2. Theo em, cộng nhiễu sau bước ghép giúp khung ảnh nhiễu và khung ảnh sạch trùng khít từng điểm ảnh, tránh hiện tượng lệch ma trận biến đổi làm sai số đo \texttt{PSNR}. Ngoài ba khung ảnh toàn cảnh đặt song song, hàm còn cắt cùng một vùng trung tâm kích thước $\max(64, H_{\text{img}}/4) \times \max(64, W_{\text{img}}/4)$ với $H_{\text{img}}, W_{\text{img}}$ là chiều cao và chiều rộng ảnh, phóng to lên $256\times 256$~px bằng nội suy gần nhất để giữ rõ hạt nhiễu, đồng thời vẽ bản đồ sai khác $|X-\hat{X}|\times 4$ theo thang màu \texttt{JET}.
-
-\subsection{Bước 3 về xử lý theo chiều sâu}
-
-Để tạo hiệu ứng xóa phông từ một ảnh hai chiều thông thường mà không cần cảm biến đo khoảng cách chuyên dụng, nhóm dùng mô hình ước lượng độ sâu từ một ảnh đơn Depth Anything V2 bản Small \cite{yang2024} với định danh {\small\texttt{depth-anything/\allowbreak Depth-Anything-V2-Small-hf}} nặng khoảng 98~MB. Phiên bản Small có kích thước gọn nên chạy vừa sức trên máy tính chỉ có \texttt{CPU}. Hàm nạp mô hình \texttt{get\_depth\_pipeline} trong \texttt{src/depth.py} được bọc khối bắt ngoại lệ \texttt{ModelNotAvailableError} để chuyển thành thông báo tiếng Việt rõ ràng trên giao diện nếu máy thiếu tệp trọng số cục bộ và không có mạng.
-
-Đầu ra của mô hình là bản đồ độ sâu tương đối $D$, trong đó giá trị điểm ảnh càng lớn biểu thị vật thể nằm càng gần máy ảnh. Bản đồ $D$ được chuẩn hóa tuyến tính theo giá trị cực tiểu và cực đại về đoạn từ 0 đến 1 thành $D_{\text{norm}}$ để hiển thị theo thang màu \texttt{Inferno} và so sánh trực tiếp với thanh trượt ngưỡng lấy nét $\tau = \text{focus\_thresh}$. Nếu cắt trực tiếp bằng mặt nạ nhị phân, đường viền quanh chủ thể sẽ bị răng cưa gắt. Vì vậy hàm \texttt{apply\_depth\_effect} làm mịn mặt nạ nhị phân bằng nhân lọc Gaussian hai chiều $G_{k_{\text{soft}}}$ để thu được mặt nạ mềm liên tục $M_{\text{soft}}$ có giá trị từ 0 đến 1, rồi trộn tuyến tính ảnh phục hồi sắc nét với ảnh nền đã làm mờ qua nhân Gaussian $G_{k_{\text{blur}}}$:
-\begin{equation}
-    M_{\text{soft}} = G_{k_{\text{soft}}} * \mathbb{I}(D_{\text{norm}} \ge \tau), \qquad
-    I_{\text{bokeh}} = M_{\text{soft}}\,I_{\text{restored}} + (1 - M_{\text{soft}})\,\big(G_{k_{\text{blur}}} * I_{\text{restored}}\big),
-\end{equation}
-trong đó $\mathbb{I}(D_{\text{norm}} \ge \tau)$ là hàm chỉ thị nhận giá trị 1 tại điểm ảnh gần hơn ngưỡng $\tau$ và nhận giá trị 0 ở vùng xa hơn, ký hiệu $*$ biểu thị phép chập hai chiều, còn hai kích thước nhân lẻ $k_{\text{soft}}$ và $k_{\text{blur}}$ được điều khiển trực tiếp từ thanh trượt \texttt{softness} và \texttt{blur\_intensity}. Biên đối tượng được trích từ mặt nạ nhị phân bằng bộ dò biên Canny ở hai ngưỡng 50 và 150 rồi vẽ màu xanh lá lên ảnh phục hồi. Khi người dùng nhấn lưu cảnh, hàm \texttt{add\_scene} ghi tách biệt hai tệp \texttt{<id>\_restored.png} và \texttt{<id>\_effect.png} để hiệu ứng xóa phông không ghi đè mất ảnh phục hồi gốc.
-
-\subsection{Bước 4 về tìm ảnh bằng câu mô tả}
-
-Ở Bước~4, nhóm dùng chung không gian biểu diễn 512 chiều của mô hình \texttt{CLIP}, viết tắt của Contrastive Language-Image Pre-training, phiên bản ViT-B/32 \cite{radford2021,reimers2020} để so khớp trực tiếp vector ảnh và vector câu mô tả:
-\begin{itemize}
-    \item Nhánh mã hóa ảnh nạp trực tiếp từ kho \texttt{openai/clip-vit-base-patch32}, biến ảnh đầu vào thành vector đặc trưng $\mathbf{v}\in\mathbb{R}^{512}$ và chia cho chuẩn Euclid $L_2$ của chính nó để đưa về độ dài đơn vị $\|\mathbf{v}\|_2 = 1$.
-    \item Nhánh mã hóa văn bản đa ngôn ngữ nạp từ kho {\footnotesize\texttt{sentence-transformers/\allowbreak clip-ViT-B-32-\allowbreak multilingual-v1}} hỗ trợ cả tiếng Việt và tiếng Anh. Đây không phải một không gian mô hình tách rời mà là bộ mã hóa văn bản đa ngôn ngữ đã được huấn luyện bằng kỹ thuật chưng cất tri thức để ánh xạ câu mô tả vào đúng không gian vector ảnh 512 chiều của \texttt{openai/clip-vit-base-patch32}. Do tầng gộp trung bình Mean Pooling của kiến trúc DistilBERT xuất ra vector 768 chiều, nếu chỉ gọi \texttt{AutoModel} cơ bản sẽ gây lệch số chiều với vector ảnh 512 chiều. Vì vậy hàm \texttt{load\_search\_models} trong \texttt{src/search.py} nạp thêm ma trận chiếu tuyến tính $W_{\text{proj}}\in\mathbb{R}^{512\times 768}$ từ tệp {\footnotesize\texttt{2\_Dense/\allowbreak model.safetensors}} để chiếu vector văn bản xuống đúng 512 chiều trước khi chuẩn hóa $L_2$ thành $\mathbf{q}$ có $\|\mathbf{q}\|_2 = 1$, đồng thời bọc khối bắt ngoại lệ khi thiếu mô hình tương tự Bước~3.
-\end{itemize}
-
-Vì cả $\mathbf{q}$ và $\mathbf{v}$ đều có độ dài đơn vị, điểm tương đồng Cosine \mbox{Similarity} rút gọn thành tích vô hướng $s(\mathbf{q}, \mathbf{v}) = \mathbf{q}^\top \mathbf{v}$ và được sắp xếp giảm dần để trả về \texttt{top\_k} cảnh gần nhất. Nhóm đặt nguồn lập chỉ mục mặc định là ảnh đã phục hồi \texttt{restored} thay vì ảnh hiệu ứng \texttt{bokeh} để chi tiết vật thể ở hậu cảnh không bị làm mờ mất thông tin ngữ nghĩa khi câu truy vấn nhắc tới bối cảnh xung quanh. Cả hai vector đặc trưng vẫn được lưu song song trong tệp \texttt{archive/index.json} để người dùng chuyển đổi nguồn đối chiếu ngay trên giao diện. Chức năng sao lưu dùng thư viện \texttt{zipfile} để đóng gói toàn bộ ảnh cùng \texttt{index.json} ra tệp \texttt{.zip}, và hàm \texttt{import\_zip} kiểm tra tính hợp lệ của tệp nén cũng như sự có mặt của \texttt{index.json} trước khi khôi phục lại chỉ mục sau khi khởi động lại ứng dụng.
-
-% ============================================================================
-\chapter{Kết quả kiểm tra và hạn chế quan sát được}
-% ============================================================================
-
-\section{Dữ liệu kiểm thử và môi trường thực nghiệm}
-
-Bộ dữ liệu kiểm thử được tổng hợp tại \Cref{tab:dataset}, gồm ba ảnh tự chụp cùng một cảnh lưu trong thư mục \texttt{sample\_data/} cho lượt chạy chính xuyên suốt bốn bước và hai ảnh chuẩn giấy phép mở \texttt{CC0} lấy từ thư viện \texttt{scikit-image} \cite{skimage} để kiểm tra xếp hạng truy vấn nhiều cảnh cũng như tình huống ghép hai ảnh khác cảnh. Toàn bộ số liệu và hình minh họa trong chương này được tái lập tự động bằng kịch bản \texttt{report/build\_assets.py} trên bộ xử lý \CPU{} gồm \Cores{} luồng, chạy Python~\PyVer, NumPy~\NpVer, \mbox{OpenCV}~\CvVer, \mbox{PyTorch}~\TorchVer{} và \mbox{Transformers}~\TransformersVer.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Bộ dữ liệu ảnh dùng trong các lượt kiểm thử.}
-    \label{tab:dataset}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}llclX@{}}
-        \toprule
-        Nhóm dữ liệu & Tệp hoặc hàm nạp & Kích thước px & Nguồn và giấy phép & Mục đích kiểm thử \\
-        \midrule
-        Cảnh chính gồm 3 ảnh & \texttt{photo\_...303/304/305\_y.jpg} & $720\times 1280$ & Tự chụp tại \texttt{sample\_data/} & Lượt chạy hoàn chỉnh 4 bước với cảnh ấm siêu tốc thủy tinh 2.0L, ổ cắm điện và balo đen. \\
-        Cảnh phụ thứ nhất & \texttt{skimage.data.coffee()} & $600\times 400$ & \texttt{scikit-image}, giấy phép CC0 & Ca lỗi ghép 2 ảnh khác cảnh trả về \texttt{REJECTED} và tìm kiếm nhiều cảnh. \\
-        Cảnh phụ thứ hai & \texttt{skimage.data.chelsea()} & $451\times 300$ & \texttt{scikit-image}, giấy phép CC0 & Đối chiếu xếp hạng tìm kiếm ngữ nghĩa bằng tiếng Việt và tiếng Anh. \\
-        \bottomrule
-    \end{tabularx}
+    \caption{Các hàm xử lý Bước 1 trong tệp \texttt{src/stitching.py}}
+    \label{tab:f1}
+    \begin{banghamso}
+        \texttt{match\_features} & Ảnh tham chiếu và ảnh cần ghép & Trích điểm đặc trưng \texttt{SIFT} trên hai ảnh, tìm hai điểm gần nhất bằng \texttt{BFMatcher} và chỉ giữ cặp có khoảng cách tốt nhất nhỏ hơn 0,75 lần ứng viên thứ hai. & Danh sách cặp điểm qua lọc tỷ lệ \\ \addlinespace[2pt]
+        \texttt{estimate\_homography} & Danh sách cặp điểm khớp & Chạy \texttt{RANSAC} tìm ma trận biến đổi phối cảnh khớp với nhiều cặp điểm nhất, loại các cặp có sai số chiếu lại vượt quá 5 điểm ảnh. & Ma trận biến đổi và danh sách inlier \\ \addlinespace[2pt]
+        \texttt{warp\_to\_common\_canvas} & Hai ảnh và ma trận biến đổi & Tính khung chữ nhật chứa đủ hai ảnh sau biến đổi, dịch tọa độ về miền không âm rồi biến đổi cả ảnh lẫn mặt nạ trắng 255. & Hai ảnh và hai mặt nạ cùng khung \\ \addlinespace[2pt]
+        \texttt{make\_overlay} & Hai ảnh trên khung chung & Giữ nguyên phần riêng của mỗi ảnh và pha đều một nửa độ sáng tại vùng giao nhau. & Ảnh chồng kiểm tra độ khớp \\ \addlinespace[2pt]
+        \texttt{feather\_blend} & Hai ảnh và hai mặt nạ & Tính khoảng cách từ từng điểm ảnh tới biên mặt nạ để gán trọng số trộn mượt, giúp làm mờ đường ranh giới nối ảnh. & Ảnh ghép còn viền đen quanh rìa \\ \addlinespace[2pt]
+        \texttt{crop\_empty\_border} & Ảnh ghép và vùng điểm ảnh hợp lệ & Cắt bỏ dần hàng hoặc cột nằm ở cạnh còn tỷ lệ điểm trống cao nhất cho tới khi khung ảnh kín hoàn toàn. & Ảnh ghép chữ nhật đưa sang Bước~2 \\
+    \end{banghamso}
 \end{table}
 
-\section{Kết quả một lượt chạy hoàn chỉnh qua bốn bước}
+Ngay sau hàm \texttt{estimate\_homography}, hàm \texttt{stitch\_pair} chỉ chấp nhận kết quả khi đạt cùng lúc tối thiểu 15 inlier và tỷ lệ inlier từ 20\% số cặp điểm qua lọc tỷ lệ. Nhóm đặt đồng thời hai ngưỡng vì cặp ảnh nhiều chi tiết nhưng khác cảnh vẫn có thể trùng ngẫu nhiên trên 15 điểm, còn cặp ảnh ít chi tiết dễ vượt 20\% chỉ với vài điểm khớp tình cờ. Khi không đạt ngưỡng, hàm trả về trạng thái \texttt{REJECTED} kèm số điểm thực tế và mở nút dự phòng để người dùng đi tiếp chỉ với ảnh tham chiếu đầu tiên.
 
-\subsection{Bước 1 về căn chỉnh và hợp nhất ba ảnh ấm siêu tốc}
+Khi thử trên ba ảnh chụp bức tượng trong thư mục \texttt{input/stitching} ở hàng đầu \Cref{fig:step1}, lượt ghép ảnh 1 với ảnh 2 giữ được \PairOneInliers{} trên \PairOneGood{} cặp điểm. Sang lượt ghép thêm ảnh 3, khung cặp điểm trước khi lọc \texttt{RANSAC} ở \Cref{fig:step1_matches_before} có \PairTwoGood{} cặp nhưng còn lẫn vài tia nối chéo sai sang nền tường. Sau khi lọc ở \Cref{fig:step1_matches_after}, \PairTwoInliers{} đường inlier màu xanh lá chạy song song và bám đúng vào mũ tượng cùng hộp giấy phía sau. Trên ảnh chồng \Cref{fig:step1_overlay} kích thước \CanvasW$\times$\CanvasH{} điểm ảnh, thân tượng khớp sát và không bị bóng đôi. Mặt nạ vùng điểm ảnh hợp lệ ở \Cref{fig:step1_valid_mask} liền một khối trắng, còn ảnh sau trộn mượt và cắt viền đen ở \Cref{fig:step1_stitched} thu gọn về \CropW$\times$\CropH{} điểm ảnh, không lộ vết nối để chuyển sang Bước~2.
 
-Số liệu định lượng của hai lượt ghép nối tiếp trên bộ ba ảnh ấm siêu tốc được ghi lại ở \Cref{tab:stitch}. Cả hai lượt ghép đều vượt ngưỡng kiểm duyệt và đạt trạng thái \texttt{ACCEPTED} với tổng thời gian thực thi là \StitchMs{}~ms. Ở lượt ghép thứ nhất giữa ảnh 1 và ảnh 2, thuật toán giữ lại \PairOneInliers{} trên \PairOneGood{} điểm khớp tương ứng \PairOneRatio{}. Ở lượt ghép thứ hai khi ghép thêm ảnh 3 vào khung tạm, thuật toán giữ lại \PairTwoInliers{} trên \PairTwoGood{} điểm khớp tương ứng \PairTwoRatio{}, mở rộng khung ảnh hoàn chỉnh lên kích thước \StitchCanvasW$\times$\StitchCanvasH~px. Nhìn các khung kết quả của lượt ghép thứ hai trên \Cref{fig:step1}, các đường nối inlier màu xanh lá tập trung dày trên thân ấm, chữ số “2.0” và các giao điểm mạch gạch. Trên Hình~2.1d, khung ảnh chồng sau biến đổi cho thấy thân ấm và ổ cắm ở vùng giao nhau trùng khớp vị trí trước khi trộn mượt, còn mặt nạ hợp lệ trên Hình~2.1e giữ trắng liền mạch toàn bộ tứ giác ảnh biến đổi kể cả vùng balo màu đen.
-
-\begin{table}[htbp]
+\begin{figure}[H]
     \centering
-    \caption{Kết quả định lượng Bước~1 khi ghép nối tiếp ba ảnh tự chụp trong \texttt{sample\_data/}.}
-    \label{tab:stitch}
-    \scriptsize
-    \setlength{\tabcolsep}{4pt}
-    \begin{tabular}{@{}lccccrc@{}}
-        \toprule
-        Lượt ghép & Điểm đặc trưng & Qua lọc Lowe & Số inlier và tỷ lệ & Khung ảnh px & Trạng thái & Thời gian ms \\
-        \midrule
-        \inputrows{generated/stitch_rows.tex}
-        \bottomrule
-    \end{tabular}
-\end{table}
+    \anhcon{0.27}{3.2cm}{step1_input_1}{Ảnh 1}\hspace{0.03\textwidth}
+    \anhcon{0.27}{3.2cm}{step1_input_2}{Ảnh 2}\hspace{0.03\textwidth}
+    \anhcon{0.27}{3.2cm}{step1_input_3}{Ảnh 3}
 
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.94\textwidth,height=6.9cm,keepaspectratio]{generated/step1_stitching.png}
-    \caption{Kết quả căn chỉnh và hợp nhất ba ảnh ấm siêu tốc gồm ba ảnh gốc, cặp điểm trước và sau lọc \texttt{RANSAC} ở lượt ghép thứ hai, ảnh chồng sau biến đổi, mặt nạ vùng điểm ảnh hợp lệ và ảnh ghép \mbox{Feather} \mbox{Blending}.}
+    \smallskip
+    \anhcon{0.485}{2.9cm}{step1_matches_before}{Cặp điểm trước khi lọc}\hfill
+    \anhcon{0.485}{2.9cm}{step1_matches_after}{Cặp điểm sau khi lọc}
+
+    \smallskip
+    \anhcon{0.32}{2.9cm}{step1_warped_reference}{Ảnh 1 và 2 đã ghép}\hfill
+    \anhcon{0.32}{2.9cm}{step1_warped_moving}{Ảnh 3 sau biến đổi}\hfill
+    \anhcon{0.32}{2.9cm}{step1_overlay}{Ảnh chồng}
+
+    \smallskip
+    \anhcon{0.32}{2.9cm}{step1_valid_mask}{Vùng điểm ảnh hợp lệ}\hfill
+    \anhcon{0.32}{2.9cm}{step1_blended}{Trước khi cắt viền}\hfill
+    \anhcon{0.32}{2.9cm}{step1_stitched}{Sau khi cắt viền}
+    \caption{Kết quả từng bước con khi căn chỉnh và ghép ba ảnh bức tượng}
     \label{fig:step1}
 \end{figure}
 
-\subsection{Bước 2 về phục hồi ảnh bị nhiễu Gaussian}
+\section{Phục hồi ảnh bị nhiễu}
 
-Từ khung ảnh ghép sạch kích thước \StitchCanvasW$\times$\StitchCanvasH~px của Bước~1, nhiễu cộng Gaussian giả lập với hạt giống cố định \texttt{seed=42} được thêm vào để đo chính xác \texttt{PSNR} và \texttt{SSIM} trên bốn tổ hợp tham số $\sigma$ và $h$ tại \Cref{tab:denoise}. Giao diện thực tế của Tab Bước~2 với ba khung ảnh toàn cảnh đặt song song và hộp chỉ số đồng bộ tọa độ được trình bày tại \Cref{fig:ui-step2} trong Phụ lục~C.
+Ở Bước~2, nhóm tập trung xử lý nhiễu cộng \mbox{Gaussian} vì đây là dạng nhiễu hạt thường gặp trên cảm biến khi chụp thiếu sáng. Nhóm lấy bộ lọc cổ điển trung bình phi cục bộ Non-Local Means trong \mbox{OpenCV}, viết tắt là \texttt{NLM}, làm mốc so sánh với bộ lọc ngưỡng mềm \mbox{Wavelet} \mbox{BayesShrink} trên hệ màu \texttt{YCbCr} của thư viện \texttt{scikit-image}. Trên giao diện, phương pháp thứ hai được ghi gọn là \mbox{Wavelet}. Cả hai bộ lọc đều chạy trực tiếp trên máy mà không cần tải trọng số ngoài.
 
-\begin{table}[htbp]
+Trong tệp \texttt{src/restore.py}, hàm \texttt{restore\_image} ước lượng độ lệch chuẩn nhiễu của ảnh đầu vào một lần duy nhất, nhân với hệ số trên thanh trượt rồi truyền cùng mức nhiễu đó cho cả hai bộ lọc để đối chiếu công bằng. Các hàm xử lý được tóm tắt tại \Cref{tab:f2}. Khi có ảnh sạch, hàm \texttt{measure\_quality} tính tỷ số tín hiệu trên nhiễu đỉnh \texttt{PSNR} theo đơn vị \texttt{dB} để đo độ lệch mức sáng và chỉ số tương đồng cấu trúc \texttt{SSIM} từ 0 đến 1 để đo độ bảo toàn cấu trúc cạnh.
+
+\begin{table}[H]
     \centering
-    \caption{So sánh chỉ số \texttt{PSNR} tính bằng \texttt{dB} và \texttt{SSIM} giữa ảnh nhiễu, \texttt{NLM} và Wavelet \mbox{BayesShrink}.}
+    \caption{Các hàm xử lý Bước 2 trong tệp \texttt{src/restore.py}}
+    \label{tab:f2}
+    \begin{banghamso}
+        \texttt{estimate\_noise} & Ảnh bị nhiễu & Ước lượng độ lệch chuẩn của nhiễu hạt trên thang mức xám từ 0 đến 255. & Mức nhiễu ước lượng \\ \addlinespace[2pt]
+        \texttt{denoise\_with\_nlm} & Ảnh bị nhiễu và mức nhiễu & Tìm các ô ảnh nhỏ lân cận có cấu trúc tương tự quanh từng điểm ảnh rồi lấy trung bình có trọng số. & Ảnh khử nhiễu của phương pháp \texttt{NLM} \\ \addlinespace[2pt]
+        \texttt{denoise\_with\_wavelet} & Ảnh bị nhiễu và mức nhiễu & Đổi sang hệ màu \texttt{YCbCr}, tách các băng tần chi tiết wavelet và co ngưỡng mềm \mbox{BayesShrink} cho từng băng rồi tái tạo ảnh. & Ảnh đã phục hồi chuyển sang Bước~3 \\ \addlinespace[2pt]
+        \texttt{compare\_center\_patch} & Ảnh nhiễu và hai ảnh kết quả & Cắt cùng một ô vuông ở tâm ba ảnh, phóng to lên $256\times 256$ điểm ảnh và ghép ngang cạnh nhau. & Ảnh phóng to vùng chi tiết trung tâm \\ \addlinespace[2pt]
+        \texttt{difference\_map} & Ảnh sạch và ảnh khử nhiễu & Tính độ lệch tuyệt đối tại mỗi điểm ảnh, nhân 4 lần rồi phủ thang màu nhiệt để lộ vùng mất chi tiết. & Ảnh sai khác với màu xanh đậm là lệch ít \\ \addlinespace[2pt]
+        \texttt{measure\_quality} & Ảnh sạch và ảnh cần đo & Tính chỉ số \texttt{PSNR} và \texttt{SSIM} giữa ảnh sau xử lý với ảnh sạch đối chiếu. & Cặp giá trị \texttt{PSNR} và \texttt{SSIM} \\
+    \end{banghamso}
+\end{table}
+
+Hai hàm đối chiếu cuối bảng chỉ chạy khi có ảnh sạch cùng kích thước. Người dùng có thể tải cặp ảnh nhiễu và ảnh sạch lên tab 2, hoặc bật ô cộng nhiễu giả lập ở tab 1. Theo nhóm em, cộng nhiễu giả lập sau khi đã ghép xong khung ảnh sạch giúp ảnh nhiễu và ảnh gốc trùng khít từng điểm ảnh, tránh sai số lệch khung làm hỏng phép đo \texttt{PSNR}.
+
+Thử nghiệm trên ảnh tòa nhà \texttt{origin.jpg} trong thư mục \texttt{input/restore} với nhiễu \mbox{Gaussian} mức 25, các khung toàn cảnh và ô phóng to mặt kính trên \Cref{fig:step2} cho thấy khác biệt rõ giữa hai bộ lọc. Ảnh qua \texttt{NLM} làm phẳng tốt nền trời tối nhưng làm nhòe các nan dọc trên mặt kính, còn \mbox{Wavelet} tự chỉnh ngưỡng theo từng băng tần nên giữ các đường kẻ song song sắc nét hơn dù còn sót ít hạt nhỏ. Trên hai ảnh sai khác ở hàng cuối \Cref{fig:step2}, vệt sáng dọc khung đèn của \mbox{Wavelet} mảnh hơn hẳn so với \texttt{NLM}. Kết quả này khớp với số đo tại \Cref{tab:denoise} khi \mbox{Wavelet} đạt \texttt{PSNR} và \texttt{SSIM} cao hơn ở cả hai chỉ số, nên nhóm chọn cố định đầu ra của \mbox{Wavelet} trong mã nguồn để chuyển sang Bước~3.
+
+\begin{table}[H]
+    \centering
+    \caption{Chỉ số chất lượng trên ảnh tòa nhà trước và sau khi khử nhiễu mức 25}
     \label{tab:denoise}
-    \scriptsize
-    \begin{tabular}{@{}lcccc@{}}
+    \small
+    \begin{tabular}{@{}lccc@{}}
         \toprule
-        Tổ hợp tham số & Ảnh nhiễu đầu vào & Phương pháp cơ sở NLM & Wavelet BayesShrink & Thời gian ms \\
+        Chỉ số đo & Ảnh nhiễu đầu vào & Phương pháp mốc \texttt{NLM} & \mbox{Wavelet} \mbox{BayesShrink} \\
         \midrule
-        \inputrows{generated/denoise_rows.tex}
+        \texttt{PSNR} tính bằng \texttt{dB} & \PsnrNoisy & \PsnrNlm & \PsnrWavelet \\
+        \texttt{SSIM} & \SsimNoisy & \SsimNlm & \SsimWavelet \\
         \bottomrule
     \end{tabular}
 \end{table}
 
-Tại cấu hình mặc định $\sigma=25$ và $h=10$, phương pháp Wavelet \mbox{BayesShrink} đạt \texttt{PSNR} là \PsnrWavelet{}~dB và \texttt{SSIM} là \SsimWavelet{}. Mức \texttt{PSNR} này cao hơn phương pháp cơ sở \texttt{NLM} \PsnrNlm{}~dB là $5{,}69$~dB và cao hơn ảnh nhiễu đầu vào \PsnrNoisy{}~dB là $10{,}23$~dB. Khi hạ cường độ lọc xuống $h=5$, cả hai thuật toán đều còn sót nhiều hạt nhiễu nên \texttt{PSNR} chỉ quanh mức $22$~dB. Khi tăng lên $h=15$, Wavelet làm phẳng vùng nền gạch mạnh hơn giúp \texttt{SSIM} tăng lên $0{,}6972$, nhưng làm dịu nhẹ các gờ cạnh sắc nên \texttt{PSNR} giảm xuống $29{,}65$~dB. Quan sát vùng phóng to trung tâm $256\times 256$~px trên \Cref{fig:step2}d, ảnh khử bằng Wavelet loại bỏ rõ các đốm nhiễu màu loang trên mặt gạch và phần đế đen của ấm so với ảnh \texttt{NLM}, còn bản đồ sai khác trên \Cref{fig:step2}e chỉ sáng nhẹ dọc theo rìa chữ số và đường viền dây điện.
-
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.94\textwidth,height=6.7cm,keepaspectratio]{generated/step2_denoising.png}
-    \caption{Kết quả khử nhiễu Gaussian tại $\sigma=25$ và $h=10$ gồm ba khung toàn cảnh, vùng chi tiết trung tâm phóng to $256\times 256$~px và bản đồ sai khác nhân 4 so với ảnh sạch.}
+    \anhcon{0.24}{2.45cm}{step2_clean}{Ảnh sạch}\hfill
+    \anhcon{0.24}{2.45cm}{step2_noisy}{Ảnh nhiễu}\hfill
+    \anhcon{0.24}{2.45cm}{step2_nlm}{\texttt{NLM}}\hfill
+    \anhcon{0.24}{2.45cm}{step2_wavelet}{Wavelet}
+
+    \smallskip
+    \anhcon{0.24}{3.5cm}{step2_clean_zoom}{Ảnh sạch phóng to}\hfill
+    \anhcon{0.24}{3.5cm}{step2_noisy_zoom}{Ảnh nhiễu phóng to}\hfill
+    \anhcon{0.24}{3.5cm}{step2_nlm_zoom}{\texttt{NLM} phóng to}\hfill
+    \anhcon{0.24}{3.5cm}{step2_wavelet_zoom}{Wavelet phóng to}
+
+    \smallskip
+    \anhcon{0.24}{2.45cm}{step2_difference_nlm}{Ảnh sai khác \texttt{NLM}}\hspace{0.05\textwidth}
+    \anhcon{0.24}{2.45cm}{step2_difference_wavelet}{Ảnh sai khác Wavelet}
+    \caption{So sánh toàn cảnh, vùng phóng to trung tâm và ảnh sai khác trên cảnh tòa nhà}
     \label{fig:step2}
 \end{figure}
 
-\subsection{Bước 3 về xử lý theo chiều sâu và đổi cường độ làm mờ}
+\section{Xử lý theo chiều sâu}
 
-Chạy mô hình Depth Anything V2 Small trên ảnh đã phục hồi từ Bước~2 cho ra bản đồ độ sâu tương đối, mặt nạ mềm và đường biên đối tượng màu xanh lá trên \Cref{fig:step3}, tương ứng với màn hình giao diện thực tế ở \Cref{fig:ui-step3}. Khi giữ ngưỡng lấy nét $\tau = 0{,}50$, độ mượt biên $k_{\text{soft}} = 31$ và tăng dần cường độ làm mờ hậu cảnh \texttt{blur\_intensity} qua ba mức 9, 25 và 51 trên các Hình~2.3d, 2.3e và 2.3f, vùng hậu cảnh gồm chiếc balo đen, ổ cắm điện trên tường và túi nhựa góc trên trái mờ đi rõ rệt theo từng nấc, trong khi thân ấm cùng chữ số “2.0” và đoạn dây điện phía trước vẫn giữ nguyên độ sắc nét.
+Bước~3 nhận ảnh đã phục hồi để ước lượng độ xa gần tương đối của từng vùng trong cảnh, tạo mặt nạ chuyển biên mượt và làm mờ hậu cảnh giống chế độ chụp chân dung. Nhóm chọn mô hình Depth Anything V2 bản Small vì ước lượng được độ sâu chỉ từ một ảnh màu hai chiều và đủ nhẹ để chạy nhanh khi máy không có card đồ họa rời. Trong tệp \texttt{src/depth.py}, hàm \texttt{apply\_depth\_effect} gọi tuần tự bốn hàm ở \Cref{tab:f3} theo ba thanh trượt chỉnh ngưỡng lấy nét, độ mượt mép mặt nạ và kích thước nhân lọc \mbox{Gaussian} làm mờ nền. Khi người dùng bấm lưu cảnh, ảnh đã phục hồi và ảnh có hiệu ứng luôn được ghi thành hai tệp độc lập.
 
-\begin{figure}[htbp]
+\begin{table}[H]
     \centering
-    \includegraphics[width=0.94\textwidth,height=6.8cm,keepaspectratio]{generated/step3_depth.png}
-    \caption{Kết quả Bước~3 trên ảnh ấm siêu tốc gồm bản đồ độ sâu Inferno, mặt nạ mềm tại ngưỡng $0{,}50$, biên Canny xanh lá và ảnh làm mờ hậu cảnh ở ba mức kích thước nhân 9, 25 và 51.}
+    \caption{Các hàm xử lý Bước 3 trong tệp \texttt{src/depth.py}}
+    \label{tab:f3}
+    \begin{banghamso}
+        \texttt{estimate\_depth} & Ảnh đã phục hồi & Chạy mô hình Depth Anything V2 Small rồi chuẩn hóa tuyến tính bản đồ độ sâu về đoạn từ 0 đến 1. & Bản đồ độ sâu với 0 là xa nhất và 1 là gần nhất \\ \addlinespace[2pt]
+        \texttt{make\_masks} & Bản đồ độ sâu, ngưỡng lấy nét, độ mượt & Giữ các điểm có độ sâu từ ngưỡng trở lên làm mặt nạ cứng, sau đó lọc \mbox{Gaussian} để mép vùng chọn chuyển dần. & Mặt nạ cứng và mặt nạ mềm \\ \addlinespace[2pt]
+        \texttt{draw\_edges} & Ảnh phục hồi và mặt nạ cứng & Trích đường viền vùng lấy nét bằng bộ dò biên \mbox{Canny} và vẽ nét xanh lá lên ảnh phục hồi. & Ảnh minh họa biên đối tượng \\ \addlinespace[2pt]
+        \texttt{blur\_background} & Ảnh phục hồi, mặt nạ mềm, độ mờ & Làm mờ \mbox{Gaussian} toàn ảnh rồi pha tuyến tính giữa ảnh nét và ảnh mờ theo trọng số mặt nạ mềm. & Ảnh có hiệu ứng làm mờ hậu cảnh \\
+    \end{banghamso}
+\end{table}
+
+Thử nghiệm trên ảnh mô hình nhân vật trước gian bếp \texttt{dof.jpg} trong thư mục \texttt{input/dof} đã qua khử nhiễu ở \Cref{fig:step3_input}, bản đồ độ sâu ở \Cref{fig:step3_depth} gán tông vàng sáng cho nhân vật cùng mặt kệ gần ống kính và tông tím sẫm cho tủ bếp phía xa. Tại ngưỡng lấy nét mặc định 0,40, mặt nạ cứng ở \Cref{fig:step3_hard_mask} tách trọn nhân vật, còn mặt nạ mềm ở \Cref{fig:step3_soft_mask} tạo dải xám chuyển êm quanh tóc. Khi đối chiếu hai ô phóng to ứng với nhân lọc mờ 9 và 61 ở \Cref{fig:step3_blur_9} và \Cref{fig:step3_blur_61}, khuôn mặt nhân vật vẫn giữ nguyên độ nét. Ngược lại, vật dụng nhà bếp phía sau nhòe hẳn đi ở mức 61, giúp chủ thể nổi rõ khỏi nền khi tăng thanh trượt. Nhóm em để ý ở mức mờ 61, sát viền tóc xuất hiện một quầng sáng mỏng do nhân lọc \mbox{Gaussian} rộng kéo màu sáng của tóc lan nhẹ ra vùng nền tối kế cận.
+
+\begin{figure}[H]
+    \centering
+    \anhcon{0.24}{2.9cm}{step3_input}{Ảnh đầu vào}\hfill
+    \anhcon{0.24}{2.9cm}{step3_depth}{Bản đồ độ sâu}\hfill
+    \anhcon{0.24}{2.9cm}{step3_hard_mask}{Mặt nạ cứng}\hfill
+    \anhcon{0.24}{2.9cm}{step3_soft_mask}{Mặt nạ mềm}
+
+    \smallskip
+    \anhcon{0.24}{2.9cm}{step3_edges}{Biên đối tượng}\hfill
+    \anhcon{0.24}{2.9cm}{step3_effect}{Ảnh có hiệu ứng}\hfill
+    \anhcon{0.24}{2.9cm}{step3_blur_9}{Phóng to mức mờ 9}\hfill
+    \anhcon{0.24}{2.9cm}{step3_blur_61}{Phóng to mức mờ 61}
+    \caption{Kết quả ước lượng độ sâu, mặt nạ và đổi cường độ làm mờ hậu cảnh}
     \label{fig:step3}
 \end{figure}
 
-\subsection{Bước 4 về tìm ảnh bằng câu mô tả và thời gian chạy}
+\section{Tìm ảnh bằng câu mô tả}
 
-Kho lưu trữ thử nghiệm gồm ba cảnh đã đi qua trọn vẹn Bước~2 và Bước~3 là ấm siêu tốc, tách cà phê và chú mèo, được kiểm tra bằng sáu câu mô tả tiếng Việt và tiếng Anh. Nhìn bảng điểm tại \Cref{tab:search} và biểu đồ thanh trên \Cref{fig:step4}, cùng giao diện thực tế tại \Cref{fig:ui-step4}, cả sáu lượt truy vấn trên tập ba cảnh khác chủ đề này đều xếp đúng ảnh mục tiêu lên vị trí dẫn đầu ở cả hai nguồn chỉ mục. Điểm tương đồng Cosine \mbox{Similarity} khi tìm trên ảnh \texttt{restored} luôn cao hơn từ $0{,}0015$ đến $0{,}0266$ so với tìm trên ảnh \texttt{bokeh} vì các chi tiết nền như gạch lát hay đĩa lót chưa bị làm nhòe. Riêng với câu truy vấn tiếng Việt “tách cà phê đặt trên đĩa”, khoảng cách điểm giữa cảnh hạng nhất và cảnh hạng nhì khá hẹp, lần lượt là $0{,}2729$ và $0{,}2626$, trong khi câu tiếng Anh tương ứng tạo khoảng cách rõ hơn là $0{,}3019$ so với $0{,}2443$. Phép thử đóng gói kho bằng hàm \texttt{export\_zip()} sinh tệp nén nặng \ZipSizeMb{}~MB, sau đó khôi phục sang thư mục mới bằng \texttt{import\_zip()} dựng lại đủ 3 bản ghi kèm vector chỉ mục. Thời gian nạp mô hình lần đầu và thời gian chạy từng bước trên \texttt{CPU} được tổng hợp tại \Cref{tab:timing}.
+Ở Bước~4, người dùng nhập câu mô tả bằng tiếng Việt hoặc tiếng Anh để tìm lại các cảnh phù hợp trong kho ảnh. Nhóm dùng không gian biểu diễn chung 512 chiều của mô hình học đối chiếu ảnh và văn bản \texttt{CLIP} bản ViT-B/32. Nhánh ảnh nạp từ \texttt{openai/clip-vit-base-patch32}, còn nhánh văn bản dùng bộ mã hóa đa ngôn ngữ \texttt{clip-ViT-B-32-multilingual-v1} kèm tầng chiếu tuyến tính \texttt{2\_Dense}. Tầng chiếu này hạ vector câu từ 768 xuống 512 chiều và đã được huấn luyện chưng cất để khớp thẳng vào không gian vector ảnh của \texttt{CLIP} ViT-B/32. Sau khi chuẩn hóa độ dài về 1, tích vô hướng giữa vector câu hỏi và vector ảnh chính là độ tương đồng \mbox{Cosine}. Tệp \texttt{src/search.py} gồm hai hàm mã hóa và bốn phương thức quản lý kho của lớp \texttt{SemanticArchive} tại \Cref{tab:f4}.
 
-\begin{table}[htbp]
+\begin{table}[H]
     \centering
-    \caption{Điểm tương đồng Cosine \mbox{Similarity} của 6 câu truy vấn tiếng Việt và tiếng Anh trên kho 3 cảnh.}
-    \label{tab:search}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}lXlccl@{}}
-        \toprule
-        Ngôn ngữ & Câu mô tả truy vấn & Cảnh hạng 1 & Chỉ mục \texttt{restored} & Chỉ mục \texttt{bokeh} & Cảnh hạng 2 và điểm \\
-        \midrule
-        \inputrows{generated/search_rows.tex}
-        \bottomrule
-    \end{tabularx}
+    \caption{Các hàm mã hóa và phương thức kho ảnh Bước 4 trong tệp \texttt{src/search.py}}
+    \label{tab:f4}
+    \begin{banghamso}
+        \texttt{encode\_image} & Một ảnh màu & Đưa ảnh qua nhánh thị giác của \texttt{CLIP} ViT-B/32 rồi chuẩn hóa độ dài về 1. & Vector đặc trưng 512 chiều \\ \addlinespace[2pt]
+        \texttt{encode\_text} & Câu mô tả tiếng Việt hoặc tiếng Anh & Mã hóa câu qua nhánh đa ngôn ngữ, nhân ma trận chiếu \texttt{2\_Dense} xuống 512 chiều rồi chuẩn hóa độ dài về 1. & Vector truy vấn 512 chiều \\ \addlinespace[2pt]
+        \texttt{add\_scene} & Ảnh phục hồi, ảnh hiệu ứng, tên cảnh & Trích vector cho cả hai bản ảnh, lưu hai tệp \texttt{.png} riêng vào thư mục \texttt{archive/} và cập nhật \texttt{index.json}. & Mã định danh của cảnh vừa lưu \\ \addlinespace[2pt]
+        \texttt{search} & Câu mô tả và nguồn ảnh tìm kiếm & Tính tích vô hướng giữa vector câu mô tả với vector của từng cảnh trong kho rồi sắp xếp giảm dần. & Tối đa 5 cảnh đầu kèm điểm tương đồng \\ \addlinespace[2pt]
+        \texttt{export\_zip} & Thư mục kho ảnh hiện tại & Đóng gói toàn bộ các tệp ảnh cùng tệp chỉ mục \texttt{index.json} thành một tệp nén. & Đường dẫn tệp sao lưu \texttt{.zip} \\ \addlinespace[2pt]
+        \texttt{import\_zip} & Tệp sao lưu \texttt{.zip} tải lên & Giải nén bổ sung những cảnh chưa có mã trong kho và giữ nguyên các cảnh đang lưu. & Số lượng cảnh mới được khôi phục \\
+    \end{banghamso}
 \end{table}
 
-\begin{figure}[htbp]
+Nhóm đặt nguồn tìm kiếm mặc định trên ảnh đã phục hồi thay vì ảnh có hiệu ứng, vì bước làm mờ hậu cảnh có thể xóa mất chi tiết các vật phụ phía sau khi câu hỏi nhắc tới bối cảnh. Toàn bộ vector đặc trưng được ghi vào tệp \texttt{archive/index.json} trên đĩa nên kho ảnh vẫn giữ nguyên sau khi tắt mở lại chương trình và xuất gọn ra tệp \texttt{.zip}.
+
+Để kiểm tra, nhóm lưu thêm ảnh góc bàn làm việc trong thư mục \texttt{input/search} gồm màn hình, máy tính xách tay, bàn phím, chuột và tai nghe vào kho cùng ba cảnh tòa nhà, mô hình nhân vật và bức tượng ở \Cref{fig:step4}. Với câu truy vấn tiếng Việt ``bàn phím máy tính'', phương thức \texttt{search} đưa cảnh bàn làm việc lên vị trí đầu tiên với điểm tương đồng \ScoreRight{} như trên màn hình kết quả \Cref{fig:ui_run_step4_keyboard}. Giá trị \ScoreRight{} chỉ đo độ gần góc giữa hai vector để xếp thứ tự ưu tiên chứ không phải xác suất đúng của ảnh. Vì bốn cảnh trong kho vốn khác hẳn chủ đề, phép thử này chủ yếu kiểm chứng nhánh mã hóa tiếng Việt và tầng chiếu \texttt{2\_Dense} đã khớp đúng không gian vector ảnh.
+
+\begin{figure}[H]
     \centering
-    \includegraphics[width=0.94\textwidth,height=6.2cm,keepaspectratio]{generated/step4_search.png}
-    \caption{Ba cảnh lưu trong kho thử nghiệm và biểu đồ điểm tương đồng Cosine \mbox{Similarity} cho sáu câu truy vấn tiếng Việt, tiếng Anh trên chỉ mục mặc định \texttt{restored}.}
+    \anhcon{0.182}{2.2cm}{step4_desk}{Bàn làm việc}\hfill
+    \begin{subfigure}[t]{0.218\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=2.2cm,keepaspectratio]{step2_wavelet.jpg}
+        \caption{Tòa nhà}
+    \end{subfigure}\hfill
+    \begin{subfigure}[t]{0.182\textwidth}
+        \centering
+        \includegraphics[width=\linewidth,height=2.2cm,keepaspectratio]{step3_input.jpg}
+        \caption{Mô hình}
+    \end{subfigure}\hfill
+    \anhcon{0.376}{2.2cm}{step4_statue}{Tượng}
+    \caption{Bốn cảnh lưu trong kho ảnh thử nghiệm}
     \label{fig:step4}
 \end{figure}
 
-\begin{table}[htbp]
+% ============================================================================
+\chapter{Kết quả kiểm tra và hạn chế}
+\label{chap:run}
+% ============================================================================
+
+% Anh chup giao dien: \anhgiaodien{be rong}{ten tep}{chu thich}, nhan la fig:<ten tep>
+\newcommand{\anhgiaodien}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=#1\textwidth]{#2.jpg}
+        \caption{#3}
+        \label{fig:#2}
+    \end{figure}}
+
+% Hai anh chup giao dien dat canh nhau: \haianh{ten tep 1}{chu thich 1}{ten tep 2}{chu thich 2}
+\newcommand{\haianh}[4]{%
+    \begin{figure}[H]
+        \centering
+        \begin{minipage}[t]{0.49\textwidth}
+            \centering
+            \includegraphics[width=\linewidth,height=3.8cm,keepaspectratio]{#1.jpg}
+            \caption{#2}
+            \label{fig:#1}
+        \end{minipage}\hfill
+        \begin{minipage}[t]{0.49\textwidth}
+            \centering
+            \includegraphics[width=\linewidth,height=3.8cm,keepaspectratio]{#3.jpg}
+            \caption{#4}
+            \label{fig:#3}
+        \end{minipage}
+    \end{figure}}
+
+\section{Một lượt chạy hoàn chỉnh}
+
+Nhóm chạy lệnh \texttt{python app.py}, thao tác liền mạch từ Bước~1 đến Bước~4 trên trình duyệt Edge và chụp lại cửa sổ giao diện ở từng tab. Đầu vào ba bước đầu là bộ ba ảnh bức tượng trong thư mục \texttt{input/stitching}, còn kho ảnh đã lưu sẵn ba cảnh bàn làm việc, mô hình nhân vật và tòa nhà.
+
+Ở tab Bước~1 trên màn hình ghép ảnh \Cref{fig:ui_run_step1}, nhóm tải ba ảnh bức tượng lên và bật ô cộng nhiễu \mbox{Gaussian} giả lập mức 25. Chương trình ghép cả ba ảnh, báo trạng thái \texttt{ACCEPTED} với 293 trên 650 cặp inlier ở lượt ghép ảnh thứ ba và hiện đủ bốn khung trung gian cùng ảnh ghép đã cắt viền.
+
+\anhgiaodien{0.46}{ui_run_step1}{Giao diện Bước 1 sau khi ghép thành công ba ảnh bức tượng}
+
+Sang tab Bước~2 trên màn hình khử nhiễu \Cref{fig:ui_run_step2}, nhóm để trống hai ô tải tệp để lấy thẳng khung ảnh ghép nhiễu và ảnh ghép sạch đồng bộ tọa độ từ Bước~1. Ở cường độ mặc định 1,0, \texttt{PSNR} tăng từ 20,69~\texttt{dB} lên 32,88~\texttt{dB} với \texttt{NLM} và 33,66~\texttt{dB} với \mbox{Wavelet} \mbox{BayesShrink}. Chỉ số \texttt{SSIM} của \texttt{NLM} đạt 0,8848 so với 0,8637 của \mbox{Wavelet} vì \texttt{NLM} làm phẳng mảng nền tối quanh tượng, còn trên ô phóng to trung tâm thì \mbox{Wavelet} giữ hoa văn rõ hơn và ảnh sai khác chủ yếu xanh sẫm.
+
+\anhgiaodien{0.46}{ui_run_step2}{Giao diện Bước 2 khử nhiễu trực tiếp trên khung ảnh ghép từ Bước 1}
+
+Sang tab Bước~3, nhóm tăng cường độ làm mờ hậu cảnh từ mức 9 ở màn hình \Cref{fig:ui_run_step3_blur9} lên mức 61 ở màn hình \Cref{fig:ui_run_step3_blur61}. Trên vùng cắt góc phải ở \Cref{fig:blur}, kệ và chữ in ở xa mờ hẳn ở mức 61 còn thân tượng vẫn nét, riêng chiếc bình xanh bên phải cũng giữ nét vì nằm cùng tầm gần với tượng. Nhóm đặt tên cảnh là Tượng rồi bấm lưu vào kho bốn cảnh.
+
+\haianh{ui_run_step3_blur9}{Giao diện Bước 3 với cường độ làm mờ 9}{ui_run_step3_blur61}{Giao diện Bước 3 với cường độ làm mờ 61}
+
+\begin{figure}[H]
     \centering
-    \caption{Thời gian nạp mô hình lần đầu và thời gian xử lý đo trên \texttt{CPU} \CPU{}.}
-    \label{tab:timing}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}llcc@{}}
-        \toprule
-        Giai đoạn xử lý & Mô hình hoặc thuật toán & Nạp mô hình lần đầu & Thời gian chạy ấm \\
-        \midrule
-        \inputrows{generated/time_rows.tex}
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-\section{Kiểm tra các tình huống lỗi và khôi phục}
-
-\Cref{tab:errors} ghi lại kết quả kiểm tra sáu tình huống lỗi đầu vào và lỗi thiếu mô hình trên ứng dụng. Khi đưa vào hai ảnh khác cảnh gồm ảnh ấm siêu tốc và ảnh tách cà phê, số điểm inlier sau \texttt{RANSAC} chỉ đạt \RejInliers{} trên \RejGood{} tương ứng $15{,}9\%$ trên mảng ảnh gốc, thấp hơn ngưỡng $20\%$. Nhìn màn hình giao diện trên \Cref{fig:rejected}, ứng dụng gán trạng thái \texttt{REJECTED}, bật hộp cảnh báo nêu rõ tỷ lệ inlier và hiện nút “Tiếp tục chỉ với ảnh tham chiếu” để người dùng đi tiếp sang Bước~2. Với tình huống nhập chuỗi rỗng hoặc toàn khoảng trắng ở Bước~4 trên \Cref{fig:ui-step4-empty}, giao diện hiện cảnh báo và giữ nguyên trạng thái kho. Khi thử nghiệm chạy ngoại tuyến với biến môi trường \texttt{HF\_HUB\_OFFLINE=1} trên thư mục đệm rỗng, cả Bước~3 và Bước~4 đều bắt được ngoại lệ \texttt{ModelNotAvailableError} và báo rõ tên mô hình bị thiếu qua hộp lỗi \texttt{gr.Error} thay vì dừng đột ngột bằng vết lỗi hệ thống.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Các tình huống lỗi đầu vào và thiếu mô hình đã kiểm chứng cùng cách người dùng tiếp tục.}
-    \label{tab:errors}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}lXX@{}}
-        \toprule
-        Tình huống kiểm thử & Thông báo thực tế trên ứng dụng & Cách người dùng xử lý tiếp \\
-        \midrule
-        Hai ảnh khác cảnh gồm ấm nước và tách cà phê & Trạng thái \texttt{REJECTED} kèm thông báo “Lỗi ở ảnh thứ 2. Tỷ lệ inlier không đạt ngưỡng, chỉ đạt \RejInliers/\RejGood{} tương ứng 15.9\%. Hai ảnh có thể khác cảnh.” và hộp \texttt{gr.Warning}. & Nhấn nút “Tiếp tục chỉ với ảnh tham chiếu” để chuyển sang chế độ \texttt{FALLBACK} hoặc tải lại bộ ảnh chụp cùng cảnh. \\
-        Câu truy vấn tìm kiếm để trống hoặc chỉ gồm dấu cách & Hộp cảnh báo \texttt{gr.Warning} hiện “Câu mô tả tìm kiếm không được để trống.” và khung kết quả để rỗng như trên \Cref{fig:ui-step4-empty}. & Gõ lại câu mô tả ngắn bằng tiếng Việt hoặc tiếng Anh rồi nhấn nút tìm kiếm. \\
-        Tìm kiếm khi kho lưu trữ chưa có cảnh nào & Hộp cảnh báo hiện “Kho lưu trữ hiện đang trống. Hãy xử lý và lưu ít nhất 1 cảnh trước.” & Chạy qua Bước~2 và Bước~3 để lưu ít nhất một cảnh mới hoặc nạp kho sẵn có từ tệp \texttt{.zip}. \\
-        Nhấn chạy khi chưa tải ảnh hoặc bỏ cóc bước trước & Hộp lỗi \texttt{gr.Error} báo “Vui lòng tải lên từ 1 đến 3 ảnh cùng cảnh!” hoặc “Chưa có ảnh đầu vào từ Bước 1!”. & Thực hiện tuần tự từ Bước~1 hoặc bấm nút dự phòng trước khi chuyển sang tab kế tiếp. \\
-        Khôi phục khi chưa chọn tệp hoặc tệp \texttt{.zip} sai cấu trúc & Thông báo “Chưa chọn tệp .zip để khôi phục.” hoặc “Tệp .zip không hợp lệ vì thiếu tệp chỉ mục index.json.” & Chọn đúng tệp sao lưu \texttt{.zip} được xuất từ ứng dụng rồi nhấn nút khôi phục. \\
-        Thiếu mô hình trong bộ nhớ đệm khi máy mất kết nối mạng & Hộp lỗi \texttt{gr.Error} báo rõ “Thiếu mô hình ước lượng độ sâu...” ở Bước~3 hoặc “Thiếu mô hình tìm kiếm CLIP...” ở Bước~4 kèm hướng dẫn kiểm tra mạng và \texttt{hf\_cache/}. & Kết nối mạng để ứng dụng tải trọng số ở lần chạy đầu hoặc chép sẵn bộ nhớ đệm mô hình vào thư mục \texttt{hf\_cache/}. \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.84\textwidth,height=4.8cm,keepaspectratio]{ui_step1_rejected.png}
-    \caption{Giao diện Tab Bước~1 khi kiểm tra hai ảnh khác cảnh trả về trạng thái \texttt{REJECTED}, hiển thị hộp cảnh báo lý do và mở nút dự phòng khớp tên nhãn.}
-    \label{fig:rejected}
+    \anhcon{0.24}{2.05cm}{run_blur_9}{Cường độ làm mờ 9}\hspace{0.05\textwidth}
+    \anhcon{0.24}{2.05cm}{run_blur_61}{Cường độ làm mờ 61}
+    \caption{So sánh vùng hậu cảnh phóng to khi đổi cường độ làm mờ trên ảnh ghép}
+    \label{fig:blur}
 \end{figure}
+
+Ở tab Bước~4, nhóm nhập câu tiếng Anh ``a figure of a man wearing a hat'' ở màn hình \Cref{fig:ui_run_step4}, cảnh bức tượng vừa lưu đứng đầu với 0,2281 điểm so với 0,2146 điểm của cảnh thứ hai. Khi nhập tiếp câu tiếng Việt ``bàn phím máy tính'' ở màn hình \Cref{fig:ui_run_step4_keyboard}, cảnh bàn làm việc đứng đầu với 0,2669 điểm.
+
+\haianh{ui_run_step4}{Giao diện Bước 4 tìm cảnh bức tượng bằng tiếng Anh}{ui_run_step4_keyboard}{Giao diện Bước 4 tìm bàn phím bằng tiếng Việt}
+
+\section{Các tình huống lỗi}
+
+Nhóm thử các ảnh trong thư mục \texttt{input/Error} và thao tác bỏ trống ô nhập để kiểm tra thông báo trên trình duyệt cùng hướng xử lý tiếp cho người dùng.
+
+Ở ca ghép hai ảnh khác cảnh trên màn hình \Cref{fig:ui_error_step1}, hai ảnh cùng chụp một con chuột máy tính nhưng đặt trên hai mặt bàn khác nhau nên \texttt{RANSAC} chỉ giữ lại \RejInliers{} trên \RejGood{} cặp điểm khớp. Giao diện báo \texttt{REJECTED} kèm tỷ lệ inlier và mở nút ``Tiếp tục chỉ với ảnh tham chiếu'' để đưa riêng ảnh đầu sang Bước~2 hoặc tải bộ ảnh khác.
+
+Khi để trống câu hỏi ở Bước~4 trên màn hình cảnh báo \Cref{fig:ui_error_empty}, giao diện bật hộp nhắc màu vàng và giữ khung kết quả rỗng. Người dùng chỉ cần nhập câu mô tả rồi bấm tìm lại.
+
+\haianh{ui_error_step1}{Báo lỗi từ chối ghép hai ảnh khác cảnh}{ui_error_empty}{Cảnh báo khi để trống câu mô tả tìm kiếm}
+
+Ở ca tạo hiệu ứng chiều sâu trên cảnh phẳng như màn hình \Cref{fig:ui_error_step3}, ảnh \texttt{dof\_error.jpg} chụp thẳng tấm bảng chữ cái nên không có tiền cảnh tách khỏi hậu cảnh. Phép chuẩn hóa tuyến tính kéo giãn biên độ nhỏ của bản đồ độ sâu về đoạn 0 đến 1 khiến mặt nạ chọn \FlatRatio\% diện tích ảnh và cắt ngang mặt bảng làm góc dưới bị mờ. Trường hợp này chương trình không dừng lỗi, nhưng người dùng nên chọn ảnh có chủ thể đứng tách khỏi nền.
+
+Ở ca tìm vật không có trong kho trên màn hình \Cref{fig:ui_error_step4}, cả bốn cảnh lưu trữ đều không có chó nhưng câu hỏi ``con chó'' vẫn xếp cảnh bức tượng lên đầu với 0,2204 điểm. Điểm số này sát mức 0,2281 điểm của câu tả đúng bức tượng nên đặt ngưỡng cắt cố định sẽ dễ loại nhầm cảnh đúng, vì vậy người dùng vẫn cần nhìn ảnh gợi ý để kiểm tra.
+
+\haianh{ui_error_step3}{Hiệu ứng chiều sâu bị cắt sai trên ảnh bảng phẳng}{ui_error_step4}{Kết quả khi tìm vật không có trong kho ảnh}
 
 \section{Hạn chế quan sát được}
 
-Qua các lượt chạy thực nghiệm trên bộ ảnh tự chụp và ảnh nguồn mở, nhóm ghi nhận bốn hạn chế về thuật toán và hiệu năng thực tế:
 \begin{enumerate}
-    \item Hiện tượng bóng đôi do thị sai và viền đen khung ghép ở Bước~1 xuất hiện vì một ma trận \mbox{Homography} phẳng chỉ mô hình hóa chính xác cảnh phẳng hoặc chuyển động xoay máy ảnh quanh tâm quang học. Do ba ảnh ấm nước được chụp cầm tay có dịch chuyển vị trí đặt máy, sợi dây điện màu đen nằm gần ống kính bị lệch thị sai so với nền gạch phía sau nên xuất hiện bóng mờ đôi nhẹ trên \Cref{fig:step1}f, đồng thời phần viền đen chéo ngoài vùng ảnh chụp chưa được tự động cắt gọn thành khung chữ nhật trong.
-    \item Đánh đổi giữa mức khử nhiễu với độ nét chi tiết mảnh và tốc độ \texttt{CPU} ở Bước~2 bộc lộ khi đẩy cường độ lọc lên $h=15$, lúc đó Wavelet \mbox{BayesShrink} làm mờ nhẹ các đường gân mảnh trên mặt gạch nên \texttt{PSNR} giảm từ \PsnrWavelet{}~dB xuống $29{,}65$~dB. Ngoài ra, thuật toán cơ sở \texttt{NLM} quét cửa sổ tìm kiếm $21\times 21$ trên khung ảnh lớn \StitchCanvasW$\times$\StitchCanvasH~px làm tổng thời gian Bước~2 trên \texttt{CPU} mất tới \DenoiseMs{}~ms.
-    \item Ước lượng hụt độ sâu trên bề mặt trong suốt và phản xạ ở Bước~3 xảy ra đối với vật liệu thủy tinh và gạch men bóng. Em để ý trên bản đồ độ sâu và mặt nạ mềm của ảnh ấm nước ở \Cref{fig:step3}a và \Cref{fig:step3}b, phần nắp nhựa đen cùng quai cầm tách khỏi nền rõ ràng nhưng lớp thân ấm bằng thủy tinh trong suốt nhìn xuyên ra nền gạch phía sau làm mô hình gán độ sâu xa hơn thực tế, tạo một vùng khuyết nhẹ ở giữa thân ấm.
-    \item Biên độ phân tách điểm tiếng Việt hẹp ở câu mô tả ngắn và giới hạn quét tuyến tính ở Bước~4 thể hiện ở truy vấn tiếng Việt “tách cà phê đặt trên đĩa” khi mức chênh điểm giữa hạng nhất và hạng nhì chỉ đạt $0{,}0103$, thấp hơn nhiều so với mức chênh $0{,}0576$ của câu tiếng Anh tương ứng do sai số xấp xỉ khi chưng cất tri thức đa ngôn ngữ. Bên cạnh đó, cách lưu toàn bộ vector đặc trưng dạng văn bản trong \texttt{archive/index.json} và tính tích vô hướng tuần tự chỉ phù hợp với bộ sưu tập quy mô nhỏ đến vài nghìn cảnh.
+    \item Ở Bước~1, hàm \texttt{crop\_empty\_border} cắt gọn viền đen thành khung chữ nhật kín nên làm mất một phần chi tiết rìa bàn và hộp giấy khi so ảnh trước và sau cắt viền trên \Cref{fig:step1_blended} và \Cref{fig:step1_stitched}.
+    \item Ở Bước~2, hai bộ lọc hướng tới nhiễu hạt \mbox{Gaussian} nhỏ nên không khử sạch nhiễu đốm lớn. Trên ảnh thực tế \texttt{noise.jpg} chụp tòa nhà ở \Cref{fig:error_noise}, các đốm sẫm trên tường bên phải vẫn còn sau cả hai bộ lọc và \texttt{PSNR} chỉ tăng nhẹ từ \PsnrRealNoisy{} lên \PsnrRealNlm{}~\texttt{dB} với \texttt{NLM} và \PsnrRealWavelet{}~\texttt{dB} với \mbox{Wavelet}.
+    \item Ở Bước~3, mặt nạ cắt theo khoảng cách tương đối chứ không nhận diện vật thể, nên trên mặt nạ cứng ở \Cref{fig:step3_hard_mask} phần kệ và khung sắt ở gần cũng được giữ nét cùng mô hình nhân vật.
+    \item Ở Bước~4, phương thức \texttt{search} luôn trả về các cảnh có điểm cao nhất dù kho không chứa vật cần tìm như ở màn hình \Cref{fig:ui_error_step4}, đồng thời chưa khoanh vùng vị trí vật thể.
 \end{enumerate}
 
-Kết quả thực nghiệm cho thấy ứng dụng vận hành thông suốt bốn bước nối tiếp ngay trên trình duyệt, giữ nguyên tọa độ ảnh sạch khi đánh giá khử nhiễu, tách lưu riêng ảnh phục hồi với ảnh hiệu ứng và tìm đúng cảnh bằng cả tiếng Việt lẫn tiếng Anh trên không gian chung 512 chiều của \texttt{CLIP}. Các tình huống dữ liệu lỗi hoặc thiếu tệp trọng số mô hình đều được kiểm soát bằng thông báo tiếng Việt cụ thể kèm lựa chọn dự phòng để người dùng tiếp tục quy trình.
+\begin{figure}[H]
+    \centering
+    \anhcon{0.24}{2.05cm}{error_noise_clean}{Ảnh sạch}\hfill
+    \anhcon{0.24}{2.05cm}{error_noise_noisy}{Ảnh \texttt{noise.jpg}}\hfill
+    \anhcon{0.24}{2.05cm}{error_noise_nlm}{\texttt{NLM}}\hfill
+    \anhcon{0.24}{2.05cm}{error_noise_wavelet}{Wavelet}
+
+    \smallskip
+    \anhcon{0.24}{2.45cm}{error_noise_clean_zoom}{Ảnh sạch phóng to}\hfill
+    \anhcon{0.24}{2.45cm}{error_noise_noisy_zoom}{\texttt{noise.jpg} phóng to}\hfill
+    \anhcon{0.24}{2.45cm}{error_noise_nlm_zoom}{\texttt{NLM} phóng to}\hfill
+    \anhcon{0.24}{2.45cm}{error_noise_wavelet_zoom}{Wavelet phóng to}
+    \caption{Hạn chế của hai bộ lọc trước dạng nhiễu đốm lớn trên ảnh \texttt{noise.jpg}}
+    \label{fig:error_noise}
+\end{figure}
 
 \label{end-of-main-content}
 
 % ============================================================================
-% TAI LIEU THAM KHAO (TINH RIENG NGOAI 10 TRANG NOI DUNG)
-% ============================================================================
-\clearpage
-\begin{thebibliography}{10}
-    \bibitem{gradio} A.~Abid, A.~Abdalla, A.~Abid, D.~Khan, A.~Alfozan, and J.~Zou, ``Gradio, hassle-free sharing and testing of ML models in the wild,''
-    arXiv preprint arXiv:1906.02569, 2019.
-
-    \bibitem{opencv} G.~Bradski, ``The OpenCV Library,'' Dr. Dobb's Journal of Software Tools, 2000.
-
-    \bibitem{lowe2004} D.~G.~Lowe, ``Distinctive image features from scale-invariant keypoints,''
-    International Journal of Computer Vision, vol.~60, no.~2, pp.~91\textendash 110, 2004.
-
-    \bibitem{fischler1981} M.~A.~Fischler and R.~C.~Bolles, ``Random sample consensus, a paradigm for model fitting with applications to image analysis and automated cartography,''
-    \mbox{Communications} of the ACM, vol.~24, no.~6, pp.~381\textendash 395, 1981.
-
-    \bibitem{buades2005} A.~Buades, B.~Coll, and J.~M.~Morel, ``A non-local algorithm for image \mbox{denoising},''
-    in Proc. IEEE CVPR, vol.~2, pp.~60\textendash 65, 2005.
-
-    \bibitem{chang2000} S.~G.~Chang, B.~Yu, and M.~Vetterli, ``Adaptive wavelet thresholding for image \mbox{denoising} and compression,''
-    IEEE Transactions on Image Processing, vol.~9, no.~9, pp.~1532\textendash 1546, 2000.
-
-    \bibitem{yang2024} L.~Yang, B.~Kang, Z.~Huang, Z.~Zhao, X.~Xu, J.~Feng, and H.~Zhao, ``Depth Anything V2,''
-    arXiv preprint arXiv:2406.09414, 2024.
-
-    \bibitem{radford2021} A.~Radford, J.~W.~Kim, C.~Hallacy, A.~Ramesh, G.~Goh, S.~Agarwal, G.~Sastry, A.~Askell, P.~Mishkin, J.~Clark, G.~Krueger, and I.~Sutskever, ``Learning transferable visual models from natural language \mbox{supervision},''
-    in Proc. ICML, pp.~8748\textendash 8763, 2021.
-
-    \bibitem{reimers2020} N.~Reimers and I.~Gurevych, ``Making monolingual sentence embeddings \mbox{multilingual} using knowledge distillation,''
-    in Proc. EMNLP, pp.~4512\textendash 4525, 2020.
-
-    \bibitem{skimage} S.~van~der~Walt, J.~L.~Sch\"onberger, J.~Nunez-Iglesias, F.~Boulogne, J.~D.~Warner, N.~Yager, E.~Gouillart, and T.~Yu, ``scikit-image, image processing in Python,''
-    PeerJ, vol.~2, e453, 2014.
-\end{thebibliography}
-
-% ============================================================================
-% PHU LUC (TINH RIENG NGOAI 10 TRANG NOI DUNG)
+% PHU LUC (TINH RIENG, NGOAI 10 TRANG NOI DUNG, GOP GON TRONG 1 TRANG)
 % ============================================================================
 \clearpage
 \appendix
 \crefalias{chapter}{appendix}
 
-\chapter{Phân công nhóm, cấu trúc dự án và mô hình}
+\chapter{Phân công nhóm, mô hình và tham số}
 \label{app:setup}
-
-\section{Bảng phân công đóng góp}
+\label{app:config}
 
 \begin{table}[H]
     \centering
-    \caption{Phân công nhiệm vụ của nhóm 3 sinh viên.}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}cllXc@{}}
+    \caption{Phân công nhiệm vụ của nhóm thực hiện}
+    \label{tab:members}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}L{3.5cm}L{1.8cm}Yr@{}}
         \toprule
-        Số thứ tự & Họ và tên & Mã số sinh viên & Nhiệm vụ phụ trách & Tỷ lệ \\
+        Họ và tên & Mã số & Nhiệm vụ phụ trách & Tỷ lệ \\
         \midrule
-        1 & Nguyễn Hữu Nhất Vũ & 23200035 & Thiết kế và cài đặt Bước~1 gồm \texttt{SIFT}, \texttt{RANSAC}, ảnh chồng sau biến đổi, ghép ảnh và xử lý \texttt{REJECTED} kèm dự phòng, tích hợp kiểm thử và biên soạn báo cáo. & 33,3\% \\
-        2 & Nguyễn Hữu Đức & 23200007 & Thiết kế và cài đặt Bước~2 gồm \texttt{NLM}, Wavelet \mbox{BayesShrink}, \texttt{PSNR}, \texttt{SSIM} và Bước~3 gồm Depth Anything V2, mặt nạ mềm cùng hiệu ứng làm mờ hậu cảnh. & 33,3\% \\
-        3 & Trần Đăng Bảo & & Thiết kế và cài đặt Bước~4 gồm \texttt{CLIP} đa ngôn ngữ kèm tầng \texttt{2\_Dense}, sao lưu tệp \texttt{.zip}, xây dựng giao diện \mbox{Gradio} 4 bước và chuẩn bị học liệu trình diễn. & 33,3\% \\
+        Nguyễn Hữu Nhất Vũ & 23200035 & Cài đặt Bước~1 gồm trích điểm đặc trưng, lọc cặp điểm, ghép ảnh và nhánh dự phòng khi ghép thất bại, kiểm thử ứng dụng và biên soạn báo cáo. & 33,3\% \\
+        Nguyễn Hữu Đức & 23200007 & Cài đặt Bước~2 gồm \texttt{NLM}, \mbox{Wavelet} \mbox{BayesShrink}, \texttt{PSNR}, \texttt{SSIM} và Bước~3 gồm bản đồ độ sâu, mặt nạ mềm, làm mờ hậu cảnh. & 33,3\% \\
+        Trần Đăng Bảo & 23200065 & Cài đặt Bước~4 gồm \texttt{CLIP} đa ngôn ngữ, sao lưu tệp \texttt{.zip}, xây dựng giao diện \mbox{Gradio} bốn bước và chuẩn bị phần trình diễn. & 33,3\% \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-\section{Danh sách mô hình học sâu tải từ Hugging Face}
-
+\vspace{-4pt}
 \begin{table}[H]
     \centering
-    \caption{Các mô hình học sâu tự động tải và lưu vào bộ nhớ đệm cục bộ hoặc \texttt{hf\_cache/}.}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}llX@{}}
+    \caption{Các mô hình học sâu có sẵn tự động tải ở lần chạy đầu}
+    \label{tab:models}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}lYr@{}}
         \toprule
-        Bước dùng & Định danh kho mô hình Hugging Face & Vai trò và dung lượng ước tính \\
+        Định danh trên Hugging Face & Vai trò trong ứng dụng & Dung lượng \\
         \midrule
-        Bước 3 & \texttt{depth-anything/Depth-Anything-V2-Small-hf} & Ước lượng bản đồ độ sâu tương đối từ một ảnh đơn, khoảng 98~MB. \\
-        Bước 4 & \texttt{openai/clip-vit-base-patch32} & Nhánh mã hóa ảnh của \texttt{CLIP} xuất vector 512 chiều chuẩn hóa, khoảng 605~MB. \\
-        Bước 4 & \texttt{sentence-transformers/clip-ViT-B-32-multilingual-v1} & Nhánh mã hóa văn bản đa ngôn ngữ kèm tệp \texttt{2\_Dense/model.safetensors} chiếu từ 768 xuống 512 chiều, khoảng 540~MB. \\
+        \texttt{depth-anything/Depth-Anything-V2-Small-hf} & Ước lượng bản đồ độ sâu tương đối ở Bước~3 & 98~MB \\
+        \texttt{openai/clip-vit-base-patch32} & Mã hóa ảnh thành vector 512 chiều ở Bước~4 & 605~MB \\
+        \texttt{sentence-transformers/clip-ViT-B-32-multilingual-v1} & Mã hóa câu mô tả Việt và Anh kèm tầng \texttt{2\_Dense} & 540~MB \\
         \bottomrule
     \end{tabularx}
 \end{table}
 
-\chapter{Trích đoạn mã nguồn cốt lõi}
-\label{app:code}
-
-Các đoạn mã dưới đây được trích tự động từ thư mục \texttt{src/} bằng kịch bản \texttt{report/build\_assets.py}.
-
-\codelisting{stitch_pair}{Hàm \texttt{stitch\_pair} trong \texttt{src/stitching.py} thực hiện \texttt{SIFT}, lọc tỷ lệ Lowe, \texttt{RANSAC}, dựng ảnh chồng sau biến đổi và trộn mượt \mbox{Feather} \mbox{Blending}.}{lst:stitch}
-\codelisting{restore_denoising}{Hàm \texttt{restore\_denoising} trong \texttt{src/restore.py} thực hiện \texttt{NLM}, Wavelet \mbox{BayesShrink}, phóng to vùng trung tâm và tính \texttt{PSNR}, \texttt{SSIM}.}{lst:restore}
-\codelisting{apply_depth_effect}{Các hàm \texttt{get\_depth\_pipeline} có bắt ngoại lệ thiếu mô hình và \texttt{apply\_depth\_effect} trong \texttt{src/depth.py}.}{lst:depth}
-\codelisting{search_core}{Các hàm \texttt{load\_search\_models}, \texttt{encode\_image}, \texttt{encode\_text} kèm tầng chiếu \texttt{2\_Dense} và \texttt{SemanticArchive.search} trong \texttt{src/search.py}.}{lst:search}
-
-\chapter{Ảnh giao diện web chi tiết và bảng tham số}
-\label{app:ui}
-
+\vspace{-4pt}
 \begin{table}[H]
     \centering
-    \caption{Tổng hợp các tham số mặc định của bốn bước xử lý trong ứng dụng.}
-    \scriptsize
-    \begin{tabularx}{\textwidth}{@{}llcl@{}}
+    \caption{Tham số mặc định và phạm vi điều chỉnh của bốn bước}
+    \label{tab:config}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{@{}lL{3.7cm}L{3.9cm}Y@{}}
         \toprule
         Bước & Tham số & Giá trị mặc định & Ý nghĩa \\
         \midrule
-        \inputrows{generated/config_rows.tex}
+        Bước 1 & Số inlier tối thiểu & 15 & Thấp hơn ngưỡng này thì từ chối ghép \\
+        & Tỷ lệ inlier tối thiểu & 20\% & Thấp hơn tỷ lệ này thì từ chối ghép \\
+        & Tỷ lệ lọc khoảng cách \mbox{Lowe} & 0,75 & Loại điểm có hai ứng viên giống ngang nhau \\
+        & Ngưỡng sai số \texttt{RANSAC} & 5 điểm ảnh & Cặp điểm lệch quá mức này bị coi là nhiễu \\
+        Bước 2 & Mức nhiễu giả lập \texttt{sigma} & 25, chỉnh từ 5 đến 50 & Độ lệch chuẩn nhiễu cộng vào ảnh khi thử \\
+        & Hệ số cường độ khử nhiễu & 1,0, chỉnh từ 0,5 đến 1,5 & Hệ số nhân với mức nhiễu ước lượng tự động \\
+        & Cửa sổ lọc của \texttt{NLM} & $7 \times 7$ và $21 \times 21$ & Kích thước ô mẫu so sánh và vùng quét tìm kiếm \\
+        Bước 3 & Ngưỡng lấy nét chủ thể & 0,40, chỉnh từ 0,10 đến 0,90 & Giá trị càng cao càng chỉ giữ nét vật ở gần \\
+        & Cường độ làm mờ hậu cảnh & 25, chỉnh từ 1 đến 61 & Kích thước nhân lọc \mbox{Gaussian} làm mờ nền \\
+        & Độ mượt mép mặt nạ mềm & 31, chỉnh từ 3 đến 81 & Kích thước nhân lọc làm êm dải chuyển biên \\
+        Bước 4 & Nguồn ảnh tìm kiếm & Ảnh đã phục hồi & Có thể chuyển sang tìm trên ảnh có hiệu ứng \\
+        & Số cảnh trả về tối đa & 5 cảnh đầu & Xếp theo điểm tương đồng \mbox{Cosine} giảm dần \\
         \bottomrule
     \end{tabularx}
 \end{table}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_step2_restore.png}
-    \caption{Giao diện Tab Bước~2 hiển thị đồng thời ảnh nhiễu đầu vào, ảnh khử nhiễu \texttt{NLM}, ảnh khử nhiễu Wavelet \mbox{BayesShrink}, vùng chi tiết phóng to, bản đồ sai khác và chỉ số \texttt{PSNR}, \texttt{SSIM} đồng bộ tọa độ với ảnh ghép sạch.}
-    \label{fig:ui-step2}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_step3_depth.png}
-    \caption{Giao diện Tab Bước~3 hiển thị bản đồ độ sâu tương đối, mặt nạ mềm, biên đối tượng và ảnh làm mờ hậu cảnh.}
-    \label{fig:ui-step3}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_step4_search.png}
-    \caption{Giao diện Tab Bước~4 khi truy vấn tìm cảnh đã lưu bằng câu mô tả tiếng Việt trên chỉ mục mặc định.}
-    \label{fig:ui-step4}
-\end{figure}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth]{ui_step4_empty_error.png}
-    \caption{Giao diện Tab Bước~4 hiển thị cảnh báo khi người dùng gửi câu mô tả tìm kiếm để trống.}
-    \label{fig:ui-step4-empty}
-\end{figure}
