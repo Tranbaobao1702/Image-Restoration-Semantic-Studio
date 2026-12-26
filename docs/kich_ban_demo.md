@@ -1,6 +1,6 @@
-# Hướng dẫn trình diễn ứng dụng trong `demo/`
+# Kịch bản quay video demo
 
-Thư mục này phục vụ phần trình diễn ứng dụng theo Mục 5.4 của đề bài đồ án cuối kỳ. Đề bài quy định nhóm cần gửi đường dẫn web công khai chạy trực tiếp, hoặc nộp ứng dụng web chạy cục bộ kèm tệp video quay quá trình hoạt động nếu việc triển khai trực tuyến gặp giới hạn tài nguyên.
+Tài liệu này phục vụ phần trình diễn ứng dụng theo Mục 5.4 của đề bài đồ án cuối kỳ. Đề bài quy định nhóm cần gửi đường dẫn web công khai chạy trực tiếp, hoặc nộp ứng dụng web chạy cục bộ kèm tệp video quay quá trình hoạt động nếu việc triển khai trực tuyến gặp giới hạn tài nguyên.
 
 ## 1. Trạng thái trình diễn và yêu cầu trước khi nộp
 
