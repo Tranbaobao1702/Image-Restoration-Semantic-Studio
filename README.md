@@ -11,20 +11,33 @@
 | 3 | Làm mờ hậu cảnh theo độ sâu | Depth Anything V2 Small | `src/depth.py` |
 | 4 | Tìm lại cảnh bằng câu mô tả tiếng Việt hoặc tiếng Anh | CLIP ViT-B/32 đa ngôn ngữ | `src/search.py` |
 
-## Cài đặt và chạy
+## Cài đặt
 
-Cần Python 3.10 đến 3.12. Ứng dụng chạy được trên máy không có card đồ họa.
+Cần Python 3.10 đến 3.12. Ứng dụng chạy được trên máy không có card đồ họa. Mở cửa sổ lệnh tại thư mục này rồi chạy:
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+```
+
+Trên macOS hoặc Linux, thay dòng thứ hai bằng `source .venv/bin/activate`.
+
+## Cách 1: chạy bằng Jupyter Notebook
+
+```powershell
+jupyter lab final_project.ipynb
+```
+
+Chọn Run All. Notebook chạy đủ bốn bước trên ba ảnh trong `input/stitching/` và hiện kết quả ngay dưới từng ô. Ô cuối cùng mở giao diện web. Notebook chứa toàn bộ mã nguồn nên không cần thư mục `src/`.
+
+## Cách 2: chạy ứng dụng web bằng Python
+
+```powershell
 python app.py
 ```
 
-Trên macOS hoặc Linux, thay dòng thứ hai bằng `source .venv/bin/activate`. Sau đó mở trình duyệt tại `http://127.0.0.1:7860`.
-
-Để chạy bằng notebook, mở `final_project.ipynb` rồi chọn Run All.
+Mở trình duyệt tại `http://127.0.0.1:7860`.
 
 ## Mô hình
 
@@ -36,7 +49,7 @@ Không cần tải mô hình bằng tay. Lần đầu chạy Bước 3 và Bư�
 | `openai/clip-vit-base-patch32` | Bước 4 | 605 MB |
 | `sentence-transformers/clip-ViT-B-32-multilingual-v1` | Bước 4 | 540 MB |
 
-## Chạy thử
+## Chạy thử trên giao diện web
 
 1. Tab 1: tải ba ảnh trong `input/stitching/`, đánh dấu ô cộng nhiễu giả lập rồi bấm ghép ảnh.
 2. Tab 2: bấm khử nhiễu để so sánh ảnh nhiễu, NLM và Wavelet.
@@ -49,9 +62,12 @@ Không cần tải mô hình bằng tay. Lần đầu chạy Bước 3 và Bư�
 
 | Mục | Vị trí |
 |---|---|
-| Mã nguồn | `app.py`, `src/`, `tools/`, `final_project.ipynb` |
+| Notebook | [final_project.ipynb](final_project.ipynb) |
+| Mã nguồn | `app.py`, `src/`, `tools/` |
 | Ảnh đầu vào và nguồn ảnh | `input/`, [input/DATA_SOURCE.md](input/DATA_SOURCE.md) |
-| Hình kết quả và ảnh chụp giao diện | `results/`, [results/README.md](results/README.md) |
+| Hình kết quả từng bước | `results/figures/` |
+| Ảnh chụp giao diện | `results/ui_screenshots/` |
+| Số liệu trong báo cáo | `results/metrics_summary.json` |
 | Báo cáo | [report/main.pdf](report/main.pdf) |
 | Slide | [report/slides.pdf](report/slides.pdf) |
 | Video demo | `demo/` |
