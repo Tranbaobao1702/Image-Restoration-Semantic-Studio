@@ -12,18 +12,18 @@
 
 ## 2. Ảnh dùng trong báo cáo
 
-Nhóm cần điền nguồn của từng ảnh trước khi nộp.
+Nhóm tự chụp toàn bộ các ảnh này.
 
-| Tệp | Kích thước tính bằng điểm ảnh | Nội dung | Nguồn | Dùng ở |
-|---|:---:|---|---|---|
-| `stitching/anh1.jpg` | `2560×1920` | Bức tượng nhân vật, góc chụp thứ nhất | Chưa điền | Bước 1, ảnh tham chiếu |
-| `stitching/anh2.jpg` | `2560×1920` | Cùng bức tượng, góc chụp thứ hai | Chưa điền | Bước 1 |
-| `stitching/anh3.jpg` | `2560×1920` | Cùng bức tượng, góc chụp thứ ba | Chưa điền | Bước 1 |
-| `restore/origin.jpg` | `4350×2718` | Tòa nhà sáng đèn ban đêm | Chưa điền | Bước 2, ảnh sạch để cộng nhiễu |
-| `restore/noise.jpg` | `4350×2718` | Cùng tòa nhà, có nhiễu dạng đốm lớn | Chưa điền | Hạn chế của Bước 2 |
-| `dof/dof.jpg` | `2560×1920` | Mô hình nhân vật trước căn bếp | Chưa điền | Bước 3 |
-| `search/search.jpg` | `2560×1920` | Bàn làm việc có bàn phím | Chưa điền | Bước 4 |
-| `Error/frame1_stitiching.jpg` | `2560×1920` | Chuột máy tính ở chỗ thứ nhất | Chưa điền | Lỗi ghép hai ảnh khác cảnh |
-| `Error/frame2_stitching.jpg` | `2560×1920` | Chuột máy tính ở chỗ thứ hai | Chưa điền | Lỗi ghép hai ảnh khác cảnh |
-| `Error/dof_error.jpg` | `1920×2560` | Tấm bảng chữ cái phẳng | Chưa điền | Lỗi tạo hiệu ứng trên mặt phẳng |
-| `Error/search_without_obj.jpg` | `2560×1920` | Trùng với `search/search.jpg` | Chưa điền | Tìm vật không có trong ảnh |
+| Tệp | Kích thước tính bằng điểm ảnh | Nội dung | Dùng ở |
+|---|:---:|---|---|
+| `stitching/anh1.jpg` | `2560×1920` | Bức tượng nhân vật, góc chụp thứ nhất | Bước 1, ảnh tham chiếu |
+| `stitching/anh2.jpg` | `2560×1920` | Cùng bức tượng, góc chụp thứ hai | Bước 1 |
+| `stitching/anh3.jpg` | `2560×1920` | Cùng bức tượng, góc chụp thứ ba | Bước 1 |
+| `restore/origin.jpg` | `4350×2718` | Tòa nhà sáng đèn ban đêm | Bước 2, ảnh sạch để cộng nhiễu |
+| `restore/noise.jpg` | `4350×2718` | Cùng tòa nhà, có nhiễu dạng đốm lớn | Hạn chế của Bước 2 |
+| `dof/dof.jpg` | `2560×1920` | Mô hình nhân vật trước căn bếp | Bước 3 |
+| `search/search.jpg` | `2560×1920` | Bàn làm việc có bàn phím | Bước 4 |
+| `Error/frame1_stitiching.jpg` | `2560×1920` | Chuột máy tính ở chỗ thứ nhất | Lỗi ghép hai ảnh khác cảnh |
+| `Error/frame2_stitching.jpg` | `2560×1920` | Chuột máy tính ở chỗ thứ hai | Lỗi ghép hai ảnh khác cảnh |
+| `Error/dof_error.jpg` | `1920×2560` | Tấm bảng chữ cái phẳng | Lỗi tạo hiệu ứng trên mặt phẳng |
+| `Error/search_without_obj.jpg` | `2560×1920` | Trùng với `search/search.jpg` | Tìm vật không có trong ảnh |
